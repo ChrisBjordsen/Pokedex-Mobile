@@ -1,5 +1,5 @@
-const APP_CACHE = 'poketracker-1025-app-v1';
-const MEDIA_CACHE = 'poketracker-1025-media-v1';
+const APP_CACHE = 'poketracker-1025-app-v3';
+const MEDIA_CACHE = 'poketracker-1025-media-v3';
 
 const APP_SHELL = [
   './',
@@ -10,17 +10,16 @@ const APP_SHELL = [
 
 const EXTERNAL_WARM_CACHE = [
   'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
   'https://pokeapi.co/api/v2/pokemon?limit=1025'
 ];
 
-// Instalación: guardar archivos base
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(APP_CACHE);
       await cache.addAll(APP_SHELL);
 
-      // Precarga en segundo plano de recursos externos (sin bloquear si alguno falla)
       const mediaCache = await caches.open(MEDIA_CACHE);
       await Promise.allSettled(
         EXTERNAL_WARM_CACHE.map((url) =>
@@ -36,7 +35,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activación: limpiar versiones antiguas de caché
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -49,14 +47,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Interceptar peticiones de red
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
 
-  // No interceptar tráfico en tiempo real de Firebase
   if (
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('identitytoolkit.googleapis.com') ||
@@ -65,7 +61,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navegación HTML: red primero, caché si estás offline
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -79,10 +74,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Sprites, fuentes y Tailwind CDN: caché primero, luego red
+  // Sprites, Tailwind, fuentes y motor OCR (Tesseract.js + datos de idioma)
   const isMediaOrCDN =
     url.hostname === 'raw.githubusercontent.com' ||
     url.hostname === 'cdn.tailwindcss.com' ||
+    url.hostname === 'cdn.jsdelivr.net' ||
+    url.hostname === 'tessdata.projectnaptha.com' ||
     url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com';
 
@@ -102,7 +99,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // PokéAPI y archivos locales: red primero con respaldo en caché
   event.respondWith(
     fetch(request)
       .then((res) => {
