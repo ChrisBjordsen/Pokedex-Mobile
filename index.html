@@ -7,7 +7,7 @@
 
   <!-- Metadatos PWA / Móvil -->
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas." />
+  <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas con escáner de cámara." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PokéTracker" />
@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" href="./icon.svg" />
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -67,6 +68,10 @@
     }
     .pocket-owned:hover img {
       transform: scale(1.07);
+    }
+    /* Efecto de visor para el escáner */
+    .scanner-guide-box {
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
     }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0b0f19; }
@@ -157,29 +162,56 @@
   <main id="app-content" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
 
     <!-- ==================== PESTAÑA 1: BUSCADOR / VERIFICADOR ==================== -->
-    <section id="tab-verifier" class="tab-section space-y-6">
+    <section id="tab-verifier" class="tab-section space-y-5">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
         <div class="max-w-2xl mx-auto">
           <label for="verifier-input" class="block text-sm font-semibold text-slate-300 mb-2">
-            Busca un Pokémon por nombre o número (#0001 - #1025)
+            Busca un Pokémon por nombre, número (#0001 - #1025) o escanea la carta
           </label>
-          <div class="relative">
-            <input
-              id="verifier-input"
-              type="text"
-              autocomplete="off"
-              placeholder="Ej: Pikachu, Charizard, 25, 151, Miraidon..."
-              class="w-full pl-11 pr-10 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 text-white placeholder-slate-500 text-base outline-none transition"
-            />
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">🔍</span>
-            <button id="verifier-clear-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">✕</button>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <input
+                id="verifier-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Ej: Pikachu, Charizard, 25, 151, Miraidon..."
+                class="w-full pl-11 pr-10 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 text-white placeholder-slate-500 text-base outline-none transition"
+              />
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">🔍</span>
+              <button id="verifier-clear-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">✕</button>
 
-            <!-- Sugerencias en vivo -->
-            <div id="verifier-suggestions" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-72 overflow-y-auto divide-y divide-slate-800"></div>
+              <!-- Sugerencias en vivo -->
+              <div id="verifier-suggestions" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-72 overflow-y-auto divide-y divide-slate-800"></div>
+            </div>
+
+            <button id="open-scanner-btn" class="px-4 py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-sm shadow-lg shadow-red-600/20 transition flex items-center justify-center gap-2 shrink-0">
+              <span>📷</span>
+              <span>Escanear carta</span>
+            </button>
           </div>
           <p class="mt-2 text-xs text-slate-400">
-            Ideal para revisar rápidamente en tiendas o intercambios si ya tienes la carta y en qué bolsillo exacto va.
+            Apunta la cámara al nombre superior de la carta para verificar al instante si ya la tienes y en qué hoja va.
           </p>
+        </div>
+      </div>
+
+      <!-- Barra de resultado del escáner OCR (candidatos alternativos y re-escanear) -->
+      <div id="ocr-feedback-bar" class="hidden bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="text-xs sm:text-sm text-slate-300">
+            <span class="font-bold text-amber-400">📷 Escáner OCR:</span>
+            <span id="ocr-raw-text" class="text-slate-200 font-semibold"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="ocr-rescan-btn" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
+              📷 Escanear otra
+            </button>
+            <button id="ocr-dismiss-btn" class="text-slate-400 hover:text-white text-xs px-1.5 py-1">✕</button>
+          </div>
+        </div>
+        <div id="ocr-candidates-wrap" class="hidden mt-2.5 pt-2.5 border-t border-slate-800 flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-1">¿Quisiste decir?</span>
+          <div id="ocr-candidates-list" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
 
@@ -312,7 +344,6 @@
 
       <!-- Exportación, WhatsApp y Respaldo -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Lista de Faltantes + WhatsApp -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3.5">
           <div>
             <h3 class="text-base font-bold text-white">Lista de Faltantes y WhatsApp</h3>
@@ -343,7 +374,6 @@
           </div>
         </div>
 
-        <!-- Respaldo JSON + Estado Offline -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-3">
             <h3 class="text-base font-bold text-white">Respaldo JSON y Modo Offline</h3>
@@ -367,6 +397,81 @@
       </div>
     </section>
   </main>
+
+  <!-- ================= MODAL: ESCÁNER DE CÁMARA OCR ================= -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[94vh]">
+      <!-- Cabecera -->
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2"><span>📷</span> Escáner de Cartas TCG</h3>
+          <p class="text-[11px] text-slate-400">Encuadra solo el nombre en la parte superior de la carta</p>
+        </div>
+        <button id="close-scanner-btn" class="text-slate-400 hover:text-white text-lg px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
+      </div>
+
+      <!-- Visor de cámara -->
+      <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+        <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+        <!-- Mensaje de error si no hay cámara -->
+        <div id="scanner-camera-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <span class="text-3xl">📸</span>
+          <p id="scanner-camera-error-msg" class="text-xs sm:text-sm text-slate-300 max-w-xs">No se pudo acceder a la cámara en vivo.</p>
+          <p class="text-[11px] text-slate-400">Puedes usar el botón <strong>"Tomar / subir foto"</strong> de abajo para escanear una foto de tu carta.</p>
+        </div>
+
+        <!-- Franja guía para el nombre -->
+        <div id="scanner-overlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
+          <div id="scanner-guide-box" class="scanner-guide-box relative w-full max-w-[86%] h-[22%] min-h-[54px] max-h-[78px] rounded-xl border-2 border-emerald-400">
+            <span class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
+              Alinea aquí el NOMBRE del Pokémon
+            </span>
+          </div>
+        </div>
+
+        <!-- Botón de linterna (visible solo si el celular soporta torch) -->
+        <button id="scanner-torch-btn" class="hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
+          🔦 Luz
+        </button>
+      </div>
+
+      <!-- Barra de estado + vista previa del recorte -->
+      <div class="p-4 space-y-3 bg-slate-900">
+        <div id="scanner-progress-wrap" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="scanner-status-text" class="text-amber-300 font-semibold">Procesando...</span>
+            <span id="scanner-progress-pct" class="text-slate-400 font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="scanner-progress-bar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Vista previa del recorte enviado al OCR -->
+        <div id="scanner-preview-wrap" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2">
+          <canvas id="scanner-canvas" class="h-10 max-w-[65%] rounded border border-slate-700 bg-white object-contain"></canvas>
+          <span class="text-[11px] text-slate-400 leading-tight">Franja enviada al lector OCR</span>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="flex flex-wrap gap-2">
+          <button id="scanner-capture-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <span>📸</span> Capturar y leer
+          </button>
+
+          <label class="cursor-pointer py-3 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+            <span>🖼️</span> Foto
+            <input id="scanner-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+
+        <p class="text-[11px] text-slate-400 text-center">
+          Consejo: inclina ligeramente la carta si es holo para evitar reflejos blancos sobre las letras.
+        </p>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= MODAL: INGRESO RÁPIDO POR NÚMEROS ================= -->
   <div id="bulk-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -419,7 +524,7 @@
   <!-- ================= TOAST DE NOTIFICACIONES ================= -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP ================= -->
+  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + ESCÁNER OCR ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -434,7 +539,6 @@
     const COLLECTION_STORAGE_KEY = 'poketracker_1025_collection_v1';
     const UI_STATE_STORAGE_KEY = 'poketracker_1025_ui_state_v1';
 
-    // Imagen SVG inline de respaldo cuando no hay internet y el sprite no fue cacheado aún
     const OFFLINE_PLACEHOLDER_IMG =
       "data:image/svg+xml;utf8," +
       encodeURIComponent(
@@ -457,6 +561,43 @@
       { id: 8, name: 'Gen 8', region: 'Galar / Hisui', start: 810, end: 905 },
       { id: 9, name: 'Gen 9', region: 'Paldea', start: 906, end: 1025 },
     ];
+
+    // Alias en español para cartas donde el nombre difiere del inglés en PokéAPI
+    const SPANISH_NAME_ALIASES = [
+      { id: 772, alias: 'codigo cero' },
+      { id: 984, alias: 'colmilargo' },
+      { id: 985, alias: 'colagrito' },
+      { id: 986, alias: 'furioseta' },
+      { id: 987, alias: 'melenaleteo' },
+      { id: 988, alias: 'reptalada' },
+      { id: 989, alias: 'pelarena' },
+      { id: 990, alias: 'ferrodada' },
+      { id: 991, alias: 'ferrosaco' },
+      { id: 992, alias: 'ferropalmas' },
+      { id: 993, alias: 'ferrocuello' },
+      { id: 994, alias: 'ferropolilla' },
+      { id: 995, alias: 'ferropuas' },
+      { id: 1005, alias: 'bramaluna' },
+      { id: 1006, alias: 'ferropaladin' },
+      { id: 1009, alias: 'ondulagua' },
+      { id: 1010, alias: 'ferroverdor' },
+      { id: 1020, alias: 'flamariete' },
+      { id: 1021, alias: 'electrofuria' },
+      { id: 1022, alias: 'ferromole' },
+      { id: 1023, alias: 'ferrotesta' }
+    ];
+
+    // Palabras comunes en el encabezado de cartas TCG que no forman parte del nombre Pokédex
+    const TCG_NOISE_WORDS = new Set([
+      'basic', 'basico', 'basica', 'stage', 'fase', 'evolves', 'evoluciona',
+      'from', 'de', 'hp', 'ps', 'ex', 'gx', 'v', 'vmax', 'vstar', 'vunion',
+      'radiant', 'radiante', 'shining', 'luminoso', 'mega', 'primal', 'primigenio',
+      'alolan', 'alola', 'galarian', 'galar', 'hisuian', 'hisui', 'paldean', 'paldea',
+      'dark', 'oscuro', 'light', 'team', 'rocket', 'plasma', 'aqua', 'magma',
+      'lv', 'nv', 'break', 'turbo', 'prism', 'estrella', 'star', 'tera', 'teracristal',
+      'ancient', 'pasado', 'future', 'futuro', 'rapid', 'single', 'fusion', 'strike',
+      'golpe', 'fluido', 'brusco', 'delta', 'sp', 'fb', 'gl', 'c', 'e4', 'tag', 'equipo'
+    ]);
 
     // =========================================================================
     // 2. ESTADO GLOBAL
@@ -485,6 +626,13 @@
     // PWA
     let deferredInstallPrompt = null;
 
+    // Escáner OCR
+    let scannerStream = null;
+    let scannerVideoTrack = null;
+    let torchEnabled = false;
+    let ocrWorker = null;
+    let ocrBusy = false;
+
     // =========================================================================
     // 3. UTILIDADES DE FORMATO Y CARPETA
     // =========================================================================
@@ -497,6 +645,16 @@
         .split('-')
         .map(part => part.charAt(0).toUpperCase() + part.slice(1))
         .join(' ');
+    }
+
+    function normalizeText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
     function getGeneration(id) {
@@ -565,7 +723,447 @@
     }
 
     // =========================================================================
-    // 4. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
+    // 4. ESCÁNER DE CÁMARA + PREPROCESADO + OCR (TESSERACT.JS) + FUZZY MATCH
+    // =========================================================================
+    function setScannerProgress(visible, text = '', pct = 0) {
+      const wrap = document.getElementById('scanner-progress-wrap');
+      const statusEl = document.getElementById('scanner-status-text');
+      const pctEl = document.getElementById('scanner-progress-pct');
+      const barEl = document.getElementById('scanner-progress-bar');
+      wrap.classList.toggle('hidden', !visible);
+      if (visible) {
+        statusEl.textContent = text;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        pctEl.textContent = `${clamped}%`;
+        barEl.style.width = `${clamped}%`;
+      }
+    }
+
+    async function ensureOcrWorker() {
+      if (ocrWorker) return ocrWorker;
+      if (typeof window.Tesseract === 'undefined') {
+        throw new Error('No se cargó la librería Tesseract.js. Verifica tu conexión la primera vez.');
+      }
+      setScannerProgress(true, 'Cargando motor OCR (solo la primera vez)...', 15);
+      ocrWorker = await window.Tesseract.createWorker('eng', 1, {
+        logger: (m) => {
+          if (!m || !m.status) return;
+          if (m.status === 'recognizing text') {
+            setScannerProgress(true, 'Leyendo nombre de la carta...', 30 + (m.progress || 0) * 70);
+          } else {
+            setScannerProgress(true, 'Preparando motor OCR...', 10 + (m.progress || 0) * 20);
+          }
+        }
+      });
+      await ocrWorker.setParameters({
+        tessedit_pageseg_mode: window.Tesseract.PSM.SINGLE_BLOCK
+      });
+      return ocrWorker;
+    }
+
+    async function openScannerModal() {
+      const modal = document.getElementById('scanner-modal');
+      const errBox = document.getElementById('scanner-camera-error');
+      const errMsg = document.getElementById('scanner-camera-error-msg');
+      const overlay = document.getElementById('scanner-overlay');
+      const captureBtn = document.getElementById('scanner-capture-btn');
+      const torchBtn = document.getElementById('scanner-torch-btn');
+
+      modal.classList.remove('hidden');
+      errBox.classList.add('hidden');
+      overlay.classList.remove('hidden');
+      torchBtn.classList.add('hidden');
+      captureBtn.disabled = false;
+      setScannerProgress(false);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        errMsg.textContent = 'Tu navegador requiere HTTPS (o no permite cámara en vivo aquí).';
+        errBox.classList.remove('hidden');
+        overlay.classList.add('hidden');
+        captureBtn.disabled = true;
+        return;
+      }
+
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        const video = document.getElementById('scanner-video');
+        video.srcObject = scannerStream;
+        await video.play();
+
+        scannerVideoTrack = scannerStream.getVideoTracks()[0] || null;
+        if (scannerVideoTrack && typeof scannerVideoTrack.getCapabilities === 'function') {
+          const caps = scannerVideoTrack.getCapabilities();
+          if (caps && caps.torch) {
+            torchEnabled = false;
+            torchBtn.textContent = '🔦 Luz';
+            torchBtn.classList.remove('hidden');
+          }
+        }
+      } catch (err) {
+        console.error('Error abriendo cámara:', err);
+        errMsg.textContent =
+          err.name === 'NotAllowedError'
+            ? 'Permiso de cámara denegado. Habilítalo en tu navegador o usa el botón Foto.'
+            : 'No se encontró cámara trasera disponible.';
+        errBox.classList.remove('hidden');
+        overlay.classList.add('hidden');
+        captureBtn.disabled = true;
+      }
+    }
+
+    function closeScannerModal() {
+      document.getElementById('scanner-modal').classList.add('hidden');
+      stopCameraStream();
+      setScannerProgress(false);
+    }
+
+    function stopCameraStream() {
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+        scannerStream = null;
+      }
+      scannerVideoTrack = null;
+      torchEnabled = false;
+      const video = document.getElementById('scanner-video');
+      if (video) video.srcObject = null;
+    }
+
+    async function toggleTorch() {
+      if (!scannerVideoTrack) return;
+      try {
+        torchEnabled = !torchEnabled;
+        await scannerVideoTrack.applyConstraints({
+          advanced: [{ torch: torchEnabled }]
+        });
+        document.getElementById('scanner-torch-btn').textContent = torchEnabled ? '💡 Apagar' : '🔦 Luz';
+      } catch (err) {
+        torchEnabled = false;
+        showToast('Este dispositivo no permitió activar la linterna', 'info');
+      }
+    }
+
+    /**
+     * Mejora contraste y convierte a escala de grises para reducir reflejos de cartas holo
+     */
+    function preprocessCanvasForOcr(canvas) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+
+      let minLum = 255;
+      let maxLum = 0;
+      const grays = new Uint8Array(d.length / 4);
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        grays[p] = g;
+        if (g < minLum) minLum = g;
+        if (g > maxLum) maxLum = g;
+      }
+
+      const range = Math.max(1, maxLum - minLum);
+      const contrast = 1.45;
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        // Estiramiento de histograma + contraste moderado
+        let v = ((grays[p] - minLum) / range) * 255;
+        v = (v - 128) * contrast + 128;
+        v = Math.max(0, Math.min(255, v));
+        d[i] = d[i + 1] = d[i + 2] = v;
+        d[i + 3] = 255;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    /**
+     * Recorta exactamente la franja visible dentro del recuadro guía respetando object-cover
+     */
+    function captureGuideToCanvas() {
+      const video = document.getElementById('scanner-video');
+      const guide = document.getElementById('scanner-guide-box');
+      const canvas = document.getElementById('scanner-canvas');
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      if (!vw || !vh) throw new Error('La cámara aún está iniciando.');
+
+      const videoRect = video.getBoundingClientRect();
+      const guideRect = guide.getBoundingClientRect();
+
+      // Escala aplicada por object-fit: cover
+      const scale = Math.max(videoRect.width / vw, videoRect.height / vh);
+      const renderedW = vw * scale;
+      const renderedH = vh * scale;
+      const offsetX = (renderedW - videoRect.width) / 2;
+      const offsetY = (renderedH - videoRect.height) / 2;
+
+      const relX = guideRect.left - videoRect.left;
+      const relY = guideRect.top - videoRect.top;
+
+      const sx = Math.max(0, (relX + offsetX) / scale);
+      const sy = Math.max(0, (relY + offsetY) / scale);
+      const sw = Math.min(vw - sx, guideRect.width / scale);
+      const sh = Math.min(vh - sy, guideRect.height / scale);
+
+      // Escalar a una altura óptima (~160px) para Tesseract
+      const targetH = 160;
+      const targetW = Math.max(240, Math.round((sw / sh) * targetH));
+      canvas.width = targetW;
+      canvas.height = targetH;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      preprocessCanvasForOcr(canvas);
+
+      document.getElementById('scanner-preview-wrap').classList.remove('hidden');
+      return canvas;
+    }
+
+    function drawPhotoFileToCanvas(file, cropTopBand = true) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.getElementById('scanner-canvas');
+          const sx = 0;
+          const sy = 0;
+          const sw = img.naturalWidth;
+          // Si es foto vertical de carta completa, enfocarse en el 28% superior (donde va el nombre)
+          const isCardAspect = img.naturalHeight > img.naturalWidth * 1.1;
+          const sh = (cropTopBand && isCardAspect) ? Math.round(img.naturalHeight * 0.28) : img.naturalHeight;
+
+          const targetW = Math.min(900, Math.max(420, sw));
+          const targetH = Math.max(90, Math.round((sh / sw) * targetW));
+          canvas.width = targetW;
+          canvas.height = targetH;
+
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          preprocessCanvasForOcr(canvas);
+
+          document.getElementById('scanner-preview-wrap').classList.remove('hidden');
+          resolve(canvas);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('No se pudo leer la imagen seleccionada.'));
+        };
+        img.src = url;
+      });
+    }
+
+    // Limpieza inteligente del texto leído de la carta
+    function cleanTcgOcrText(rawText) {
+      let text = normalizeText(rawText);
+      // Corregir confusiones clásicas de OCR en nombres de Pokémon (números por letras dentro de palabras)
+      text = text
+        .replace(/\b\d{2,4}\b/g, ' ') // Eliminar valores de HP/PS como 70, 120, 330
+        .replace(/([a-z])0([a-z])/g, '$1o$2')
+        .replace(/([a-z])1([a-z])/g, '$1i$2')
+        .replace(/([a-z])5([a-z])/g, '$1s$2')
+        .replace(/[-_]+/g, ' ');
+
+      const rawTokens = text.split(/\s+/).filter(Boolean);
+      const filteredTokens = rawTokens.filter(tok => {
+        if (/^\d+$/.test(tok)) return false;
+        if (tok.length === 1 && tok !== 'n') return false;
+        if (TCG_NOISE_WORDS.has(tok)) return false;
+        // Quitar sufijo tipo "ps70" o "hp120"
+        if (/^(hp|ps)\d+$/.test(tok)) return false;
+        return true;
+      });
+
+      return filteredTokens.join(' ').trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function computeNameSimilarity(query, target) {
+      if (!query || !target) return 0;
+      if (query === target) return 1;
+
+      const qNoSpace = query.replace(/\s+/g, '');
+      const tNoSpace = target.replace(/\s+/g, '');
+      if (qNoSpace === tNoSpace) return 0.99;
+
+      // Coincidencia de palabra exacta dentro del texto leído (ej. "pikachu" dentro de "capitan pikachu")
+      const qWords = query.split(' ').filter(w => w.length >= 3);
+      if (qWords.includes(target)) return 0.97;
+      if (query.includes(target) && target.length >= 4) return 0.93;
+
+      // Distancia directa frase vs nombre
+      const maxLen = Math.max(qNoSpace.length, tNoSpace.length);
+      let bestScore = 1 - levenshtein(qNoSpace, tNoSpace) / maxLen;
+
+      // También comparar palabra por palabra (útil si entró texto basura al costado)
+      for (const word of qWords) {
+        const wMax = Math.max(word.length, tNoSpace.length);
+        const wScore = 1 - levenshtein(word, tNoSpace) / wMax;
+        if (wScore > bestScore) bestScore = wScore;
+      }
+
+      // Bonus leve si comparten el mismo prefijo inicial
+      if (qNoSpace.slice(0, 3) === tNoSpace.slice(0, 3) && tNoSpace.length >= 4) {
+        bestScore = Math.min(0.98, bestScore + 0.04);
+      }
+
+      return bestScore;
+    }
+
+    function findBestPokemonMatches(rawOcrText) {
+      const cleaned = cleanTcgOcrText(rawOcrText);
+      if (!cleaned || cleaned.length < 2) return { cleaned, matches: [] };
+
+      const scoreById = new Map();
+
+      const registerScore = (id, score) => {
+        const prev = scoreById.get(id) || 0;
+        if (score > prev) scoreById.set(id, score);
+      };
+
+      for (const p of pokemonList) {
+        const normDisplay = normalizeText(p.displayName);
+        const baseFirstWord = normDisplay.split(' ')[0];
+        let score = computeNameSimilarity(cleaned, normDisplay);
+
+        // Para nombres con forma en PokéAPI (ej. "Deoxys Normal", "Giratina Altered", "Morpeko Full Belly")
+        if (normDisplay.includes(' ') && baseFirstWord.length >= 4) {
+          const baseScore = computeNameSimilarity(cleaned, baseFirstWord) * 0.99;
+          if (baseScore > score) score = baseScore;
+        }
+        registerScore(p.id, score);
+      }
+
+      // Revisar alias en español (Paradoja, Código Cero, etc.)
+      for (const item of SPANISH_NAME_ALIASES) {
+        const aliasScore = computeNameSimilarity(cleaned, item.alias);
+        registerScore(item.id, aliasScore);
+      }
+
+      const ranked = Array.from(scoreById.entries())
+        .map(([id, score]) => ({ id, score, pokemon: pokemonList[id - 1] }))
+        .filter(item => item.pokemon && item.score >= 0.48)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4);
+
+      return { cleaned, matches: ranked };
+    }
+
+    function showOcrFeedback(rawCleaned, matches, selectedId) {
+      const bar = document.getElementById('ocr-feedback-bar');
+      const rawEl = document.getElementById('ocr-raw-text');
+      const candWrap = document.getElementById('ocr-candidates-wrap');
+      const candList = document.getElementById('ocr-candidates-list');
+
+      rawEl.textContent = `"${rawCleaned}"`;
+      bar.classList.remove('hidden');
+
+      const alternatives = matches.filter(m => m.id !== selectedId).slice(0, 3);
+      if (alternatives.length > 0) {
+        candWrap.classList.remove('hidden');
+        candList.innerHTML = alternatives.map(m => `
+          <button class="ocr-alt-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition" data-id="${m.id}">
+            ${formatId(m.id)} ${m.pokemon.displayName}
+          </button>
+        `).join('');
+
+        candList.querySelectorAll('.ocr-alt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = parseInt(btn.dataset.id, 10);
+            const p = pokemonList[id - 1];
+            if (!p) return;
+            document.getElementById('verifier-input').value = `${formatId(id)} ${p.displayName}`;
+            document.getElementById('verifier-clear-btn').classList.remove('hidden');
+            renderVerifierCard(id);
+            showOcrFeedback(rawCleaned, matches, id);
+          });
+        });
+      } else {
+        candWrap.classList.add('hidden');
+      }
+    }
+
+    async function runOcrOnCanvas(canvas) {
+      if (ocrBusy) return;
+      ocrBusy = true;
+      const captureBtn = document.getElementById('scanner-capture-btn');
+      captureBtn.disabled = true;
+
+      try {
+        const worker = await ensureOcrWorker();
+        setScannerProgress(true, 'Leyendo nombre de la carta...', 35);
+        const result = await worker.recognize(canvas);
+        const rawText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+
+        const { cleaned, matches } = findBestPokemonMatches(rawText);
+
+        if (matches.length === 0) {
+          setScannerProgress(false);
+          showToast(
+            rawText
+              ? `Se leyó "${rawText}", pero no coincide con un Pokémon. Acerca más el nombre y evita reflejos.`
+              : 'No se detectó texto legible. Mejora la luz y encuadra solo el nombre.',
+            'error'
+          );
+          return;
+        }
+
+        const best = matches[0];
+        const verifierInput = document.getElementById('verifier-input');
+        verifierInput.value = `${formatId(best.id)} ${best.pokemon.displayName}`;
+        document.getElementById('verifier-clear-btn').classList.remove('hidden');
+
+        closeScannerModal();
+        renderVerifierCard(best.id);
+        showOcrFeedback(cleaned || rawText, matches, best.id);
+
+        const isOwned = ownedSet.has(best.id);
+        showToast(
+          isOwned
+            ? `✅ ${best.pokemon.displayName}: ¡Ya lo tienes!`
+            : `❌ ${best.pokemon.displayName}: Te falta en tu carpeta`,
+          isOwned ? 'success' : 'info'
+        );
+      } catch (err) {
+        console.error('Error OCR:', err);
+        setScannerProgress(false);
+        showToast(err.message || 'No se pudo procesar la lectura OCR.', 'error');
+      } finally {
+        ocrBusy = false;
+        if (scannerStream) captureBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 5. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
     // =========================================================================
     function updateOnlineStatusUI() {
       if (!navigator.onLine) {
@@ -600,7 +1198,6 @@
         installBtn.classList.add('flex');
       }
 
-      // Capturar prompt de instalación en Chrome / Edge / Android
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
@@ -636,7 +1233,6 @@
       document.getElementById('close-ios-modal-btn').addEventListener('click', closeIosModal);
       document.getElementById('ios-modal-ok-btn').addEventListener('click', closeIosModal);
 
-      // Registrar Service Worker
       const registerSW = () => {
         if (!('serviceWorker' in navigator)) {
           statusText.textContent = 'Tu navegador no soporta Service Workers.';
@@ -663,7 +1259,6 @@
       if (document.readyState === 'complete') registerSW();
       else window.addEventListener('load', registerSW);
 
-      // Detectar cambios de conexión
       window.addEventListener('online', () => {
         updateOnlineStatusUI();
         showToast('Conexión restaurada', 'success');
@@ -677,7 +1272,7 @@
     }
 
     // =========================================================================
-    // 5. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
+    // 6. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
     // =========================================================================
     function sanitizeCollectionData(data) {
       const arr = Array.isArray(data?.owned) ? data.owned : [];
@@ -765,9 +1360,7 @@
           selectedVerifierId,
           pokedexPage
         }));
-      } catch (err) {
-        // Ignorar errores de cuota
-      }
+      } catch (err) {}
     }
 
     function persistCollection() {
@@ -868,7 +1461,7 @@
     }
 
     // =========================================================================
-    // 6. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE EN LOCALSTORAGE)
+    // 7. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE)
     // =========================================================================
     async function loadPokemonData() {
       const loadingSubtext = document.getElementById('loading-subtext');
@@ -887,9 +1480,7 @@
             return;
           }
         }
-      } catch (e) {
-        // Continuar hacia fetch
-      }
+      } catch (e) {}
 
       try {
         const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
@@ -908,9 +1499,7 @@
 
         try {
           localStorage.setItem(POKEDEX_CACHE_KEY, JSON.stringify(pokemonList));
-        } catch (e) {
-          // Ignorar cuota
-        }
+        } catch (e) {}
 
         finishInitialLoad();
       } catch (err) {
@@ -939,7 +1528,7 @@
     }
 
     // =========================================================================
-    // 7. CONTROLES ESTÁTICOS
+    // 8. CONTROLES ESTÁTICOS
     // =========================================================================
     function populateStaticControls() {
       updateBinderSelectOptions();
@@ -1019,7 +1608,7 @@
     }
 
     // =========================================================================
-    // 8. ACTUALIZACIÓN GENERAL
+    // 9. ACTUALIZACIÓN GENERAL
     // =========================================================================
     function refreshAllViews() {
       updateHeaderProgress();
@@ -1038,7 +1627,7 @@
     }
 
     // =========================================================================
-    // 9. PESTAÑA 1: VERIFICADOR (+ COMPARTIR INDIVIDUAL POR WHATSAPP)
+    // 10. PESTAÑA 1: VERIFICADOR
     // =========================================================================
     function shareSingleOnWhatsApp(id) {
       const p = pokemonList[id - 1];
@@ -1179,7 +1768,7 @@
     }
 
     // =========================================================================
-    // 10. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
+    // 11. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
     // =========================================================================
     function renderBinderSideCard(sheetNum, sideName) {
       const isFront = sideName === 'Frente';
@@ -1329,7 +1918,7 @@
     }
 
     // =========================================================================
-    // 11. PESTAÑA 3: POKÉDEX COMPLETA
+    // 12. PESTAÑA 3: POKÉDEX COMPLETA
     // =========================================================================
     function getFilteredPokedex() {
       const q = document.getElementById('pokedex-search').value.trim().toLowerCase();
@@ -1450,7 +2039,7 @@
     }
 
     // =========================================================================
-    // 12. PESTAÑA 4: PROGRESO, EXPORTACIÓN Y WHATSAPP
+    // 13. PESTAÑA 4: PROGRESO, EXPORTACIÓN Y WHATSAPP
     // =========================================================================
     function renderStats() {
       const owned = ownedSet.size;
@@ -1570,7 +2159,6 @@
       }
 
       const encoded = encodeURIComponent(text);
-      // WhatsApp y navegadores suelen cortar URLs muy largas (~6000 bytes codificados)
       if (encoded.length > 6000) {
         copyTextToClipboard(
           text,
@@ -1579,8 +2167,7 @@
         return;
       }
 
-      const url = `https://wa.me/?text=${encoded}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
+      window.open(`https://wa.me/?text=${encoded}`, '_blank', 'noopener,noreferrer');
     }
 
     function downloadFile(content, filename, mimeType) {
@@ -1596,9 +2183,10 @@
     }
 
     // =========================================================================
-    // 13. NAVEGACIÓN Y EVENTOS
+    // 14. NAVEGACIÓN Y EVENTOS
     // =========================================================================
     function switchTab(tabName, shouldSaveState = true) {
+      if (tabName !== 'verifier' && scannerStream) closeScannerModal();
       activeTab = tabName;
       if (shouldSaveState) saveUIState();
 
@@ -1638,6 +2226,41 @@
       });
 
       document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
+
+      // Escáner OCR
+      document.getElementById('open-scanner-btn').addEventListener('click', openScannerModal);
+      document.getElementById('close-scanner-btn').addEventListener('click', closeScannerModal);
+      document.getElementById('scanner-torch-btn').addEventListener('click', toggleTorch);
+      document.getElementById('ocr-rescan-btn').addEventListener('click', openScannerModal);
+      document.getElementById('ocr-dismiss-btn').addEventListener('click', () => {
+        document.getElementById('ocr-feedback-bar').classList.add('hidden');
+      });
+
+      document.getElementById('scanner-capture-btn').addEventListener('click', async () => {
+        try {
+          const canvas = captureGuideToCanvas();
+          await runOcrOnCanvas(canvas);
+        } catch (err) {
+          showToast(err.message || 'No se pudo capturar la imagen.', 'error');
+        }
+      });
+
+      document.getElementById('scanner-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const canvas = await drawPhotoFileToCanvas(file, true);
+          await runOcrOnCanvas(canvas);
+        } catch (err) {
+          showToast(err.message || 'No se pudo leer la foto seleccionada.', 'error');
+        }
+        e.target.value = '';
+      });
+
+      // Cerrar cámara al salir o minimizar la app
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && scannerStream) closeScannerModal();
+      });
 
       // Verificador
       const verifierInput = document.getElementById('verifier-input');
@@ -1688,6 +2311,7 @@
             verifierInput.value = `${formatId(id)} ${pokemonList[id - 1].displayName}`;
             clearBtn.classList.remove('hidden');
             suggestionsBox.classList.add('hidden');
+            document.getElementById('ocr-feedback-bar').classList.add('hidden');
             renderVerifierCard(id);
           });
         });
@@ -1704,6 +2328,7 @@
         verifierInput.value = '';
         clearBtn.classList.add('hidden');
         suggestionsBox.classList.add('hidden');
+        document.getElementById('ocr-feedback-bar').classList.add('hidden');
         selectedVerifierId = null;
         document.getElementById('verifier-result').classList.add('hidden');
         document.getElementById('verifier-empty').classList.remove('hidden');
@@ -1722,6 +2347,7 @@
           const id = parseInt(btn.dataset.id, 10);
           verifierInput.value = `${formatId(id)} ${pokemonList[id - 1].displayName}`;
           clearBtn.classList.remove('hidden');
+          document.getElementById('ocr-feedback-bar').classList.add('hidden');
           renderVerifierCard(id);
         });
       });
@@ -1872,7 +2498,7 @@
     }
 
     // =========================================================================
-    // 14. ARRANQUE
+    // 15. ARRANQUE
     // =========================================================================
     loadFromLocalStorage();
     bindEvents();
