@@ -69,9 +69,9 @@
     .pocket-owned:hover img {
       transform: scale(1.07);
     }
-    /* Efecto de visor para el escáner */
     .scanner-guide-box {
       box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
+      transition: border-color 0.2s ease;
     }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0b0f19; }
@@ -190,12 +190,12 @@
             </button>
           </div>
           <p class="mt-2 text-xs text-slate-400">
-            Apunta la cámara al nombre superior de la carta para verificar al instante si ya la tienes y en qué hoja va.
+            Usa el modo <strong>Continuo</strong> dentro de la cámara para pasar varias cartas seguidas y marcarlas al instante.
           </p>
         </div>
       </div>
 
-      <!-- Barra de resultado del escáner OCR (candidatos alternativos y re-escanear) -->
+      <!-- Barra de resultado del escáner OCR -->
       <div id="ocr-feedback-bar" class="hidden bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="text-xs sm:text-sm text-slate-300">
@@ -398,77 +398,125 @@
     </section>
   </main>
 
-  <!-- ================= MODAL: ESCÁNER DE CÁMARA OCR ================= -->
-  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[94vh]">
-      <!-- Cabecera -->
-      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-white flex items-center gap-2"><span>📷</span> Escáner de Cartas TCG</h3>
-          <p class="text-[11px] text-slate-400">Encuadra solo el nombre en la parte superior de la carta</p>
+  <!-- ================= MODAL: ESCÁNER DE CÁMARA OCR (INDIVIDUAL + CONTINUO) ================= -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
+      <!-- Cabecera + Selector de Modo -->
+      <div class="px-4 py-3 border-b border-slate-800 space-y-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2"><span>📷</span> Escáner de Cartas TCG</h3>
+            <p class="text-[11px] text-slate-400">Encuadra solo el nombre en la parte superior de la carta</p>
+          </div>
+          <button id="close-scanner-btn" class="text-slate-400 hover:text-white text-lg px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
         </div>
-        <button id="close-scanner-btn" class="text-slate-400 hover:text-white text-lg px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
+
+        <!-- Tabs Individual vs Continuo -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button id="scanner-mode-single-btn" class="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 text-white transition">
+              Individual
+            </button>
+            <button id="scanner-mode-continuous-btn" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1">
+              <span>⚡</span> Continuo
+            </button>
+          </div>
+
+          <span id="scanner-session-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
+            +0 marcadas
+          </span>
+        </div>
       </div>
 
-      <!-- Visor de cámara -->
-      <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
-        <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <!-- Cuerpo desplazable en pantallas pequeñas -->
+      <div class="overflow-y-auto flex-1">
+        <!-- Visor de cámara -->
+        <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+          <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
 
-        <!-- Mensaje de error si no hay cámara -->
-        <div id="scanner-camera-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
-          <span class="text-3xl">📸</span>
-          <p id="scanner-camera-error-msg" class="text-xs sm:text-sm text-slate-300 max-w-xs">No se pudo acceder a la cámara en vivo.</p>
-          <p class="text-[11px] text-slate-400">Puedes usar el botón <strong>"Tomar / subir foto"</strong> de abajo para escanear una foto de tu carta.</p>
-        </div>
-
-        <!-- Franja guía para el nombre -->
-        <div id="scanner-overlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
-          <div id="scanner-guide-box" class="scanner-guide-box relative w-full max-w-[86%] h-[22%] min-h-[54px] max-h-[78px] rounded-xl border-2 border-emerald-400">
-            <span class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
-              Alinea aquí el NOMBRE del Pokémon
-            </span>
+          <!-- Mensaje de error si no hay cámara -->
+          <div id="scanner-camera-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <span class="text-3xl">📸</span>
+            <p id="scanner-camera-error-msg" class="text-xs sm:text-sm text-slate-300 max-w-xs">No se pudo acceder a la cámara en vivo.</p>
+            <p class="text-[11px] text-slate-400">Puedes usar el botón <strong>"Foto"</strong> de abajo para escanear una foto de tu carta.</p>
           </div>
-        </div>
 
-        <!-- Botón de linterna (visible solo si el celular soporta torch) -->
-        <button id="scanner-torch-btn" class="hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
-          🔦 Luz
-        </button>
-      </div>
-
-      <!-- Barra de estado + vista previa del recorte -->
-      <div class="p-4 space-y-3 bg-slate-900">
-        <div id="scanner-progress-wrap" class="hidden space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span id="scanner-status-text" class="text-amber-300 font-semibold">Procesando...</span>
-            <span id="scanner-progress-pct" class="text-slate-400 font-bold">0%</span>
+          <!-- Franja guía para el nombre -->
+          <div id="scanner-overlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
+            <div id="scanner-guide-box" class="scanner-guide-box relative w-full max-w-[86%] h-[22%] min-h-[54px] max-h-[78px] rounded-xl border-2 border-emerald-400">
+              <span class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
+                Alinea aquí el NOMBRE del Pokémon
+              </span>
+            </div>
           </div>
-          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-            <div id="scanner-progress-bar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+
+          <!-- Indicador en vivo del modo continuo -->
+          <div id="scanner-live-pill" class="hidden absolute top-3 left-3 items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
+            <span id="scanner-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="scanner-live-text">Auto-escaneo activo</span>
           </div>
-        </div>
 
-        <!-- Vista previa del recorte enviado al OCR -->
-        <div id="scanner-preview-wrap" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2">
-          <canvas id="scanner-canvas" class="h-10 max-w-[65%] rounded border border-slate-700 bg-white object-contain"></canvas>
-          <span class="text-[11px] text-slate-400 leading-tight">Franja enviada al lector OCR</span>
-        </div>
-
-        <!-- Botones de acción -->
-        <div class="flex flex-wrap gap-2">
-          <button id="scanner-capture-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-            <span>📸</span> Capturar y leer
+          <!-- Botón de linterna -->
+          <button id="scanner-torch-btn" class="hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
+            🔦 Luz
           </button>
-
-          <label class="cursor-pointer py-3 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-            <span>🖼️</span> Foto
-            <input id="scanner-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
-          </label>
         </div>
 
-        <p class="text-[11px] text-slate-400 text-center">
-          Consejo: inclina ligeramente la carta si es holo para evitar reflejos blancos sobre las letras.
-        </p>
+        <!-- Panel inferior del escáner -->
+        <div class="p-4 space-y-3 bg-slate-900">
+          <!-- Tarjeta de resultado en vivo (solo Modo Continuo) -->
+          <div id="continuous-result-card" class="hidden rounded-xl border p-3 transition-all"></div>
+
+          <!-- Barra de progreso OCR -->
+          <div id="scanner-progress-wrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="scanner-status-text" class="text-amber-300 font-semibold">Procesando...</span>
+              <span id="scanner-progress-pct" class="text-slate-400 font-bold">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="scanner-progress-bar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Opciones del Modo Continuo -->
+          <div id="continuous-options-bar" class="hidden flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2.5">
+            <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer select-none">
+              <input id="scanner-automark-toggle" type="checkbox" class="rounded bg-slate-900 border-slate-600 text-emerald-500 focus:ring-emerald-500" />
+              <span><strong>Auto-marcar</strong> si falta (alta confianza)</span>
+            </label>
+            <button id="scanner-pause-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+              ⏸ Pausar
+            </button>
+          </div>
+
+          <!-- Vista previa del recorte enviado al OCR -->
+          <div id="scanner-preview-wrap" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2">
+            <canvas id="scanner-canvas" class="h-9 max-w-[65%] rounded border border-slate-700 bg-white object-contain"></canvas>
+            <span class="text-[11px] text-slate-400 leading-tight">Última franja leída</span>
+          </div>
+
+          <!-- Historial rápido de marcadas en esta sesión continua -->
+          <div id="scanner-session-history" class="hidden space-y-1.5">
+            <p class="text-[11px] font-semibold text-slate-400">Marcadas en esta sesión:</p>
+            <div id="scanner-session-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
+          </div>
+
+          <!-- Botones de acción -->
+          <div class="flex flex-wrap gap-2">
+            <button id="scanner-capture-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+              <span>📸</span> <span id="scanner-capture-label">Capturar y leer</span>
+            </button>
+
+            <label class="cursor-pointer py-3 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+              <span>🖼️</span> Foto
+              <input id="scanner-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+
+          <p class="text-[11px] text-slate-400 text-center">
+            Consejo: inclina ligeramente la carta si es holo para evitar reflejos blancos sobre las letras.
+          </p>
+        </div>
       </div>
     </div>
   </div>
@@ -524,7 +572,7 @@
   <!-- ================= TOAST DE NOTIFICACIONES ================= -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + ESCÁNER OCR ================= -->
+  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + ESCÁNER CONTINUO ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -562,7 +610,6 @@
       { id: 9, name: 'Gen 9', region: 'Paldea', start: 906, end: 1025 },
     ];
 
-    // Alias en español para cartas donde el nombre difiere del inglés en PokéAPI
     const SPANISH_NAME_ALIASES = [
       { id: 772, alias: 'codigo cero' },
       { id: 984, alias: 'colmilargo' },
@@ -587,7 +634,6 @@
       { id: 1023, alias: 'ferrotesta' }
     ];
 
-    // Palabras comunes en el encabezado de cartas TCG que no forman parte del nombre Pokédex
     const TCG_NOISE_WORDS = new Set([
       'basic', 'basico', 'basica', 'stage', 'fase', 'evolves', 'evoluciona',
       'from', 'de', 'hp', 'ps', 'ex', 'gx', 'v', 'vmax', 'vstar', 'vunion',
@@ -626,12 +672,21 @@
     // PWA
     let deferredInstallPrompt = null;
 
-    // Escáner OCR
+    // Escáner OCR + Modo Continuo
     let scannerStream = null;
     let scannerVideoTrack = null;
     let torchEnabled = false;
     let ocrWorker = null;
     let ocrBusy = false;
+
+    let scannerMode = 'single';          // 'single' | 'continuous'
+    let scannerAutoMark = false;         // Auto-marcar cartas faltantes con alta confianza
+    let continuousPaused = false;
+    let continuousTimer = null;
+    let continuousDetected = null;       // { id, matches, cleaned, score, autoMarked }
+    let lastAutoDetectedId = null;
+    let lastAutoDetectedAt = 0;
+    let sessionMarkedIds = [];           // IDs marcados durante la sesión continua actual
 
     // =========================================================================
     // 3. UTILIDADES DE FORMATO Y CARPETA
@@ -691,6 +746,12 @@
       }
     };
 
+    function vibrateShort(pattern = 35) {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -723,7 +784,7 @@
     }
 
     // =========================================================================
-    // 4. ESCÁNER DE CÁMARA + PREPROCESADO + OCR (TESSERACT.JS) + FUZZY MATCH
+    // 4. ESCÁNER DE CÁMARA + MODO CONTINUO + OCR (TESSERACT.JS)
     // =========================================================================
     function setScannerProgress(visible, text = '', pct = 0) {
       const wrap = document.getElementById('scanner-progress-wrap');
@@ -739,15 +800,30 @@
       }
     }
 
-    async function ensureOcrWorker() {
+    function flashGuideBox(colorClass = 'border-amber-400') {
+      const box = document.getElementById('scanner-guide-box');
+      if (!box) return;
+      box.classList.remove('border-emerald-400', 'border-amber-400', 'border-rose-400');
+      box.classList.add(colorClass);
+      setTimeout(() => {
+        box.classList.remove('border-amber-400', 'border-rose-400');
+        box.classList.add('border-emerald-400');
+      }, 450);
+    }
+
+    async function ensureOcrWorker(showInitialProgress = true) {
       if (ocrWorker) return ocrWorker;
       if (typeof window.Tesseract === 'undefined') {
         throw new Error('No se cargó la librería Tesseract.js. Verifica tu conexión la primera vez.');
       }
-      setScannerProgress(true, 'Cargando motor OCR (solo la primera vez)...', 15);
+      if (showInitialProgress) {
+        setScannerProgress(true, 'Cargando motor OCR (solo la primera vez)...', 15);
+      }
       ocrWorker = await window.Tesseract.createWorker('eng', 1, {
         logger: (m) => {
           if (!m || !m.status) return;
+          // Evitar parpadeo de la barra en lecturas silenciosas del modo continuo
+          if (scannerMode === 'continuous' && ocrWorker) return;
           if (m.status === 'recognizing text') {
             setScannerProgress(true, 'Leyendo nombre de la carta...', 30 + (m.progress || 0) * 70);
           } else {
@@ -761,6 +837,254 @@
       return ocrWorker;
     }
 
+    function updateScannerModeUI() {
+      const singleBtn = document.getElementById('scanner-mode-single-btn');
+      const contBtn = document.getElementById('scanner-mode-continuous-btn');
+      const contOptions = document.getElementById('continuous-options-bar');
+      const livePill = document.getElementById('scanner-live-pill');
+      const liveDot = document.getElementById('scanner-live-dot');
+      const liveText = document.getElementById('scanner-live-text');
+      const pauseBtn = document.getElementById('scanner-pause-btn');
+      const captureLabel = document.getElementById('scanner-capture-label');
+      const sessionBadge = document.getElementById('scanner-session-badge');
+      const resultCard = document.getElementById('continuous-result-card');
+      const sessionHist = document.getElementById('scanner-session-history');
+
+      const activeCls = 'px-3 py-1 rounded-lg text-xs font-bold bg-red-600 text-white transition flex items-center gap-1';
+      const inactiveCls = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1';
+
+      const isContinuous = scannerMode === 'continuous';
+      singleBtn.className = isContinuous ? inactiveCls : activeCls;
+      contBtn.className = isContinuous ? activeCls : inactiveCls;
+
+      contOptions.classList.toggle('hidden', !isContinuous);
+      contOptions.classList.toggle('flex', isContinuous);
+      sessionBadge.classList.toggle('hidden', !isContinuous);
+      sessionBadge.textContent = `+${sessionMarkedIds.length} marcadas`;
+
+      if (!isContinuous) {
+        livePill.classList.add('hidden');
+        livePill.classList.remove('flex');
+        resultCard.classList.add('hidden');
+        sessionHist.classList.add('hidden');
+        captureLabel.textContent = 'Capturar y leer';
+      } else {
+        captureLabel.textContent = 'Leer ahora';
+        if (scannerStream) {
+          livePill.classList.remove('hidden');
+          livePill.classList.add('flex');
+        } else {
+          livePill.classList.add('hidden');
+          livePill.classList.remove('flex');
+        }
+        if (continuousPaused) {
+          liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          liveText.textContent = 'Auto-escaneo en pausa';
+          pauseBtn.textContent = '▶ Reanudar';
+        } else {
+          liveDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          liveText.textContent = 'Auto-escaneo activo';
+          pauseBtn.textContent = '⏸ Pausar';
+        }
+        renderSessionMarkedChips();
+      }
+    }
+
+    function renderSessionMarkedChips() {
+      const wrap = document.getElementById('scanner-session-history');
+      const list = document.getElementById('scanner-session-chips');
+      const badge = document.getElementById('scanner-session-badge');
+      badge.textContent = `+${sessionMarkedIds.length} marcadas`;
+
+      if (scannerMode !== 'continuous' || sessionMarkedIds.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      list.innerHTML = sessionMarkedIds
+        .slice()
+        .reverse()
+        .map(id => {
+          const p = pokemonList[id - 1];
+          if (!p) return '';
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
+              ✓ ${formatId(id)} ${p.displayName}
+            </span>
+          `;
+        })
+        .join('');
+    }
+
+    function renderContinuousResultCard() {
+      const card = document.getElementById('continuous-result-card');
+      if (scannerMode !== 'continuous' || !continuousDetected) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const { id, matches, cleaned, autoMarked } = continuousDetected;
+      const p = pokemonList[id - 1];
+      if (!p) return;
+
+      const isOwned = ownedSet.has(id);
+      const loc = getBinderLocation(id);
+      const alternatives = matches.filter(m => m.id !== id).slice(0, 3);
+
+      card.classList.remove('hidden');
+      card.className = `rounded-xl border-2 p-3 transition-all ${
+        isOwned
+          ? 'bg-emerald-950/50 border-emerald-500/60'
+          : 'bg-rose-950/40 border-rose-500/60'
+      }`;
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img
+              src="${getOfficialArtwork(id)}"
+              onerror="window.handlePokemonImgError(this, ${id})"
+              alt="${p.displayName}"
+              class="w-12 h-12 object-contain rounded-lg bg-slate-950/80 p-1 shrink-0"
+            />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-bold text-slate-400">${formatId(id)}</span>
+                <span class="text-sm font-extrabold text-white truncate">${p.displayName}</span>
+                ${autoMarked ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-300">Auto-marcada</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-300">
+                Hoja ${loc.sheet} • ${loc.side} • Esp. ${loc.pocket}
+              </p>
+              <p class="text-[10px] font-bold ${isOwned ? 'text-emerald-400' : 'text-rose-400'}">
+                ${isOwned ? '✅ YA LA TIENES' : '❌ TE FALTA'}
+              </p>
+            </div>
+          </div>
+
+          <button id="cont-toggle-owned-btn" class="px-3.5 py-2.5 rounded-xl font-extrabold text-xs transition shrink-0 shadow-md ${
+            isOwned
+              ? 'bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-rose-200'
+              : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+          }">
+            ${isOwned ? (autoMarked ? '↩ Deshacer' : 'Quitar') : '✓ Marcar'}
+          </button>
+        </div>
+
+        ${alternatives.length > 0 ? `
+          <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] text-slate-400">¿Otro?</span>
+            ${alternatives.map(m => `
+              <button class="cont-alt-btn px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 transition" data-id="${m.id}">
+                ${formatId(m.id)} ${m.pokemon.displayName}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('cont-toggle-owned-btn').addEventListener('click', () => {
+        const wasOwned = ownedSet.has(id);
+        toggleOwned(id);
+        vibrateShort(30);
+        if (!wasOwned) {
+          if (!sessionMarkedIds.includes(id)) sessionMarkedIds.push(id);
+        } else {
+          sessionMarkedIds = sessionMarkedIds.filter(x => x !== id);
+        }
+        continuousDetected.autoMarked = false;
+        renderContinuousResultCard();
+        renderSessionMarkedChips();
+      });
+
+      card.querySelectorAll('.cont-alt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const altId = parseInt(btn.dataset.id, 10);
+          // Si la anterior fue auto-marcada por error, revertirla antes de cambiar al candidato elegido
+          if (continuousDetected.autoMarked && ownedSet.has(id)) {
+            ownedSet.delete(id);
+            sessionMarkedIds = sessionMarkedIds.filter(x => x !== id);
+            refreshAllViews();
+            persistCollection();
+          }
+          continuousDetected = {
+            id: altId,
+            matches,
+            cleaned,
+            score: 1,
+            autoMarked: false
+          };
+          lastAutoDetectedId = altId;
+          lastAutoDetectedAt = Date.now();
+          renderContinuousResultCard();
+          renderSessionMarkedChips();
+        });
+      });
+    }
+
+    function stopContinuousLoop() {
+      if (continuousTimer) {
+        clearTimeout(continuousTimer);
+        continuousTimer = null;
+      }
+    }
+
+    function scheduleNextContinuousTick(delayMs = 1300) {
+      stopContinuousLoop();
+      if (scannerMode !== 'continuous' || continuousPaused || !scannerStream) return;
+      const modalHidden = document.getElementById('scanner-modal').classList.contains('hidden');
+      if (modalHidden) return;
+
+      continuousTimer = setTimeout(async () => {
+        continuousTimer = null;
+        if (scannerMode !== 'continuous' || continuousPaused || !scannerStream || ocrBusy) {
+          if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+            scheduleNextContinuousTick(600);
+          }
+          return;
+        }
+        try {
+          const canvas = captureGuideToCanvas();
+          await runOcrOnCanvas(canvas, { isAutoTick: true });
+        } catch (err) {
+          // Ignorar fallos momentáneos mientras enfoca
+        } finally {
+          if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+            scheduleNextContinuousTick(1300);
+          }
+        }
+      }, delayMs);
+    }
+
+    function setScannerMode(mode) {
+      scannerMode = mode === 'continuous' ? 'continuous' : 'single';
+      saveUIState();
+      stopContinuousLoop();
+
+      if (scannerMode === 'continuous') {
+        continuousPaused = false;
+        updateScannerModeUI();
+        if (scannerStream) {
+          // Calentar el motor OCR una vez antes de iniciar el ciclo automático
+          ensureOcrWorker(true)
+            .then(() => {
+              setScannerProgress(false);
+              if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+                scheduleNextContinuousTick(700);
+              }
+            })
+            .catch((err) => {
+              setScannerProgress(false);
+              showToast(err.message || 'No se pudo iniciar el motor OCR.', 'error');
+            });
+        }
+      } else {
+        continuousDetected = null;
+        updateScannerModeUI();
+      }
+    }
+
     async function openScannerModal() {
       const modal = document.getElementById('scanner-modal');
       const errBox = document.getElementById('scanner-camera-error');
@@ -769,12 +1093,20 @@
       const captureBtn = document.getElementById('scanner-capture-btn');
       const torchBtn = document.getElementById('scanner-torch-btn');
 
+      sessionMarkedIds = [];
+      continuousDetected = null;
+      lastAutoDetectedId = null;
+      lastAutoDetectedAt = 0;
+      continuousPaused = false;
+
       modal.classList.remove('hidden');
       errBox.classList.add('hidden');
       overlay.classList.remove('hidden');
       torchBtn.classList.add('hidden');
       captureBtn.disabled = false;
       setScannerProgress(false);
+      document.getElementById('scanner-automark-toggle').checked = scannerAutoMark;
+      updateScannerModeUI();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         errMsg.textContent = 'Tu navegador requiere HTTPS (o no permite cámara en vivo aquí).';
@@ -807,6 +1139,22 @@
             torchBtn.classList.remove('hidden');
           }
         }
+
+        updateScannerModeUI();
+
+        if (scannerMode === 'continuous') {
+          ensureOcrWorker(true)
+            .then(() => {
+              setScannerProgress(false);
+              if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+                scheduleNextContinuousTick(700);
+              }
+            })
+            .catch((err) => {
+              setScannerProgress(false);
+              showToast(err.message || 'No se pudo iniciar el motor OCR.', 'error');
+            });
+        }
       } catch (err) {
         console.error('Error abriendo cámara:', err);
         errMsg.textContent =
@@ -816,13 +1164,26 @@
         errBox.classList.remove('hidden');
         overlay.classList.add('hidden');
         captureBtn.disabled = true;
+        updateScannerModeUI();
       }
     }
 
     function closeScannerModal() {
+      stopContinuousLoop();
       document.getElementById('scanner-modal').classList.add('hidden');
       stopCameraStream();
       setScannerProgress(false);
+
+      if (scannerMode === 'continuous' && sessionMarkedIds.length > 0) {
+        const lastId = sessionMarkedIds[sessionMarkedIds.length - 1];
+        const p = pokemonList[lastId - 1];
+        if (p) {
+          document.getElementById('verifier-input').value = `${formatId(lastId)} ${p.displayName}`;
+          document.getElementById('verifier-clear-btn').classList.remove('hidden');
+          renderVerifierCard(lastId);
+        }
+        showToast(`Sesión finalizada: +${sessionMarkedIds.length} cartas marcadas`, 'success');
+      }
     }
 
     function stopCameraStream() {
@@ -850,9 +1211,6 @@
       }
     }
 
-    /**
-     * Mejora contraste y convierte a escala de grises para reducir reflejos de cartas holo
-     */
     function preprocessCanvasForOcr(canvas) {
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -873,7 +1231,6 @@
       const contrast = 1.45;
 
       for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-        // Estiramiento de histograma + contraste moderado
         let v = ((grays[p] - minLum) / range) * 255;
         v = (v - 128) * contrast + 128;
         v = Math.max(0, Math.min(255, v));
@@ -883,9 +1240,6 @@
       ctx.putImageData(imgData, 0, 0);
     }
 
-    /**
-     * Recorta exactamente la franja visible dentro del recuadro guía respetando object-cover
-     */
     function captureGuideToCanvas() {
       const video = document.getElementById('scanner-video');
       const guide = document.getElementById('scanner-guide-box');
@@ -898,7 +1252,6 @@
       const videoRect = video.getBoundingClientRect();
       const guideRect = guide.getBoundingClientRect();
 
-      // Escala aplicada por object-fit: cover
       const scale = Math.max(videoRect.width / vw, videoRect.height / vh);
       const renderedW = vw * scale;
       const renderedH = vh * scale;
@@ -913,7 +1266,6 @@
       const sw = Math.min(vw - sx, guideRect.width / scale);
       const sh = Math.min(vh - sy, guideRect.height / scale);
 
-      // Escalar a una altura óptima (~160px) para Tesseract
       const targetH = 160;
       const targetW = Math.max(240, Math.round((sw / sh) * targetH));
       canvas.width = targetW;
@@ -934,10 +1286,7 @@
         img.onload = () => {
           URL.revokeObjectURL(url);
           const canvas = document.getElementById('scanner-canvas');
-          const sx = 0;
-          const sy = 0;
           const sw = img.naturalWidth;
-          // Si es foto vertical de carta completa, enfocarse en el 28% superior (donde va el nombre)
           const isCardAspect = img.naturalHeight > img.naturalWidth * 1.1;
           const sh = (cropTopBand && isCardAspect) ? Math.round(img.naturalHeight * 0.28) : img.naturalHeight;
 
@@ -947,7 +1296,7 @@
           canvas.height = targetH;
 
           const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, sw, sh, 0, 0, targetW, targetH);
           preprocessCanvasForOcr(canvas);
 
           document.getElementById('scanner-preview-wrap').classList.remove('hidden');
@@ -961,12 +1310,10 @@
       });
     }
 
-    // Limpieza inteligente del texto leído de la carta
     function cleanTcgOcrText(rawText) {
       let text = normalizeText(rawText);
-      // Corregir confusiones clásicas de OCR en nombres de Pokémon (números por letras dentro de palabras)
       text = text
-        .replace(/\b\d{2,4}\b/g, ' ') // Eliminar valores de HP/PS como 70, 120, 330
+        .replace(/\b\d{2,4}\b/g, ' ')
         .replace(/([a-z])0([a-z])/g, '$1o$2')
         .replace(/([a-z])1([a-z])/g, '$1i$2')
         .replace(/([a-z])5([a-z])/g, '$1s$2')
@@ -977,7 +1324,6 @@
         if (/^\d+$/.test(tok)) return false;
         if (tok.length === 1 && tok !== 'n') return false;
         if (TCG_NOISE_WORDS.has(tok)) return false;
-        // Quitar sufijo tipo "ps70" o "hp120"
         if (/^(hp|ps)\d+$/.test(tok)) return false;
         return true;
       });
@@ -1014,23 +1360,19 @@
       const tNoSpace = target.replace(/\s+/g, '');
       if (qNoSpace === tNoSpace) return 0.99;
 
-      // Coincidencia de palabra exacta dentro del texto leído (ej. "pikachu" dentro de "capitan pikachu")
       const qWords = query.split(' ').filter(w => w.length >= 3);
       if (qWords.includes(target)) return 0.97;
       if (query.includes(target) && target.length >= 4) return 0.93;
 
-      // Distancia directa frase vs nombre
       const maxLen = Math.max(qNoSpace.length, tNoSpace.length);
       let bestScore = 1 - levenshtein(qNoSpace, tNoSpace) / maxLen;
 
-      // También comparar palabra por palabra (útil si entró texto basura al costado)
       for (const word of qWords) {
         const wMax = Math.max(word.length, tNoSpace.length);
         const wScore = 1 - levenshtein(word, tNoSpace) / wMax;
         if (wScore > bestScore) bestScore = wScore;
       }
 
-      // Bonus leve si comparten el mismo prefijo inicial
       if (qNoSpace.slice(0, 3) === tNoSpace.slice(0, 3) && tNoSpace.length >= 4) {
         bestScore = Math.min(0.98, bestScore + 0.04);
       }
@@ -1038,12 +1380,11 @@
       return bestScore;
     }
 
-    function findBestPokemonMatches(rawOcrText) {
+    function findBestPokemonMatches(rawOcrText, minThreshold = 0.48) {
       const cleaned = cleanTcgOcrText(rawOcrText);
       if (!cleaned || cleaned.length < 2) return { cleaned, matches: [] };
 
       const scoreById = new Map();
-
       const registerScore = (id, score) => {
         const prev = scoreById.get(id) || 0;
         if (score > prev) scoreById.set(id, score);
@@ -1054,7 +1395,6 @@
         const baseFirstWord = normDisplay.split(' ')[0];
         let score = computeNameSimilarity(cleaned, normDisplay);
 
-        // Para nombres con forma en PokéAPI (ej. "Deoxys Normal", "Giratina Altered", "Morpeko Full Belly")
         if (normDisplay.includes(' ') && baseFirstWord.length >= 4) {
           const baseScore = computeNameSimilarity(cleaned, baseFirstWord) * 0.99;
           if (baseScore > score) score = baseScore;
@@ -1062,7 +1402,6 @@
         registerScore(p.id, score);
       }
 
-      // Revisar alias en español (Paradoja, Código Cero, etc.)
       for (const item of SPANISH_NAME_ALIASES) {
         const aliasScore = computeNameSimilarity(cleaned, item.alias);
         registerScore(item.id, aliasScore);
@@ -1070,7 +1409,7 @@
 
       const ranked = Array.from(scoreById.entries())
         .map(([id, score]) => ({ id, score, pokemon: pokemonList[id - 1] }))
-        .filter(item => item.pokemon && item.score >= 0.48)
+        .filter(item => item.pokemon && item.score >= minThreshold)
         .sort((a, b) => b.score - a.score)
         .slice(0, 4);
 
@@ -1111,32 +1450,78 @@
       }
     }
 
-    async function runOcrOnCanvas(canvas) {
+    async function runOcrOnCanvas(canvas, options = {}) {
+      const { isAutoTick = false } = options;
       if (ocrBusy) return;
       ocrBusy = true;
       const captureBtn = document.getElementById('scanner-capture-btn');
-      captureBtn.disabled = true;
+      if (!isAutoTick) captureBtn.disabled = true;
 
       try {
-        const worker = await ensureOcrWorker();
-        setScannerProgress(true, 'Leyendo nombre de la carta...', 35);
+        const worker = await ensureOcrWorker(!isAutoTick);
+        if (!isAutoTick) {
+          setScannerProgress(true, 'Leyendo nombre de la carta...', 35);
+        }
         const result = await worker.recognize(canvas);
         const rawText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
 
-        const { cleaned, matches } = findBestPokemonMatches(rawText);
+        const threshold = isAutoTick ? 0.66 : 0.48;
+        const { cleaned, matches } = findBestPokemonMatches(rawText, threshold);
 
         if (matches.length === 0) {
-          setScannerProgress(false);
-          showToast(
-            rawText
-              ? `Se leyó "${rawText}", pero no coincide con un Pokémon. Acerca más el nombre y evita reflejos.`
-              : 'No se detectó texto legible. Mejora la luz y encuadra solo el nombre.',
-            'error'
-          );
+          if (!isAutoTick) {
+            setScannerProgress(false);
+            showToast(
+              rawText
+                ? `Se leyó "${rawText}", pero no coincide con un Pokémon. Acerca más el nombre y evita reflejos.`
+                : 'No se detectó texto legible. Mejora la luz y encuadra solo el nombre.',
+              'error'
+            );
+          }
           return;
         }
 
         const best = matches[0];
+
+        // ---- RAMA MODO CONTINUO (permanece dentro de la cámara) ----
+        if (scannerMode === 'continuous') {
+          setScannerProgress(false);
+          const now = Date.now();
+          // Evitar repetir la misma carta mientras el usuario aún no la retira
+          if (isAutoTick && best.id === lastAutoDetectedId && now - lastAutoDetectedAt < 4000) {
+            return;
+          }
+
+          lastAutoDetectedId = best.id;
+          lastAutoDetectedAt = now;
+
+          let autoMarked = false;
+          if (scannerAutoMark && !ownedSet.has(best.id) && best.score >= 0.72) {
+            ownedSet.add(best.id);
+            autoMarked = true;
+            if (!sessionMarkedIds.includes(best.id)) sessionMarkedIds.push(best.id);
+            refreshAllViews();
+            persistCollection();
+            vibrateShort([35, 45, 35]);
+            flashGuideBox('border-amber-400');
+          } else {
+            vibrateShort(25);
+            flashGuideBox(ownedSet.has(best.id) ? 'border-emerald-400' : 'border-rose-400');
+          }
+
+          continuousDetected = {
+            id: best.id,
+            matches,
+            cleaned: cleaned || rawText,
+            score: best.score,
+            autoMarked
+          };
+          renderContinuousResultCard();
+          renderSessionMarkedChips();
+          return;
+        }
+
+        // ---- RAMA MODO INDIVIDUAL (cierra cámara y abre ficha completa) ----
         const verifierInput = document.getElementById('verifier-input');
         verifierInput.value = `${formatId(best.id)} ${best.pokemon.displayName}`;
         document.getElementById('verifier-clear-btn').classList.remove('hidden');
@@ -1144,6 +1529,7 @@
         closeScannerModal();
         renderVerifierCard(best.id);
         showOcrFeedback(cleaned || rawText, matches, best.id);
+        vibrateShort(35);
 
         const isOwned = ownedSet.has(best.id);
         showToast(
@@ -1154,8 +1540,10 @@
         );
       } catch (err) {
         console.error('Error OCR:', err);
-        setScannerProgress(false);
-        showToast(err.message || 'No se pudo procesar la lectura OCR.', 'error');
+        if (!isAutoTick) {
+          setScannerProgress(false);
+          showToast(err.message || 'No se pudo procesar la lectura OCR.', 'error');
+        }
       } finally {
         ocrBusy = false;
         if (scannerStream) captureBtn.disabled = false;
@@ -1319,6 +1707,12 @@
           if (Number.isInteger(ui.pokedexPage) && ui.pokedexPage >= 1) {
             pokedexPage = ui.pokedexPage;
           }
+          if (ui.scannerMode === 'single' || ui.scannerMode === 'continuous') {
+            scannerMode = ui.scannerMode;
+          }
+          if (typeof ui.scannerAutoMark === 'boolean') {
+            scannerAutoMark = ui.scannerAutoMark;
+          }
         }
       } catch (err) {
         console.error('Error leyendo estado de interfaz desde localStorage:', err);
@@ -1358,7 +1752,9 @@
           currentSheet,
           currentSpread,
           selectedVerifierId,
-          pokedexPage
+          pokedexPage,
+          scannerMode,
+          scannerAutoMark
         }));
       } catch (err) {}
     }
@@ -1617,6 +2013,7 @@
       if (activeTab === 'binder') renderBinder();
       if (activeTab === 'pokedex') renderPokedex();
       if (activeTab === 'stats') renderStats();
+      if (scannerMode === 'continuous' && continuousDetected) renderContinuousResultCard();
     }
 
     function updateHeaderProgress() {
@@ -2227,7 +2624,7 @@
 
       document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
 
-      // Escáner OCR
+      // Escáner OCR y Modo Continuo
       document.getElementById('open-scanner-btn').addEventListener('click', openScannerModal);
       document.getElementById('close-scanner-btn').addEventListener('click', closeScannerModal);
       document.getElementById('scanner-torch-btn').addEventListener('click', toggleTorch);
@@ -2236,12 +2633,35 @@
         document.getElementById('ocr-feedback-bar').classList.add('hidden');
       });
 
+      document.getElementById('scanner-mode-single-btn').addEventListener('click', () => setScannerMode('single'));
+      document.getElementById('scanner-mode-continuous-btn').addEventListener('click', () => setScannerMode('continuous'));
+
+      document.getElementById('scanner-automark-toggle').addEventListener('change', (e) => {
+        scannerAutoMark = e.target.checked;
+        saveUIState();
+      });
+
+      document.getElementById('scanner-pause-btn').addEventListener('click', () => {
+        continuousPaused = !continuousPaused;
+        updateScannerModeUI();
+        if (continuousPaused) {
+          stopContinuousLoop();
+        } else if (scannerMode === 'continuous' && scannerStream) {
+          scheduleNextContinuousTick(400);
+        }
+      });
+
       document.getElementById('scanner-capture-btn').addEventListener('click', async () => {
         try {
+          stopContinuousLoop();
           const canvas = captureGuideToCanvas();
-          await runOcrOnCanvas(canvas);
+          await runOcrOnCanvas(canvas, { isAutoTick: false });
         } catch (err) {
           showToast(err.message || 'No se pudo capturar la imagen.', 'error');
+        } finally {
+          if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+            scheduleNextContinuousTick(1300);
+          }
         }
       });
 
@@ -2249,15 +2669,19 @@
         const file = e.target.files?.[0];
         if (!file) return;
         try {
+          stopContinuousLoop();
           const canvas = await drawPhotoFileToCanvas(file, true);
-          await runOcrOnCanvas(canvas);
+          await runOcrOnCanvas(canvas, { isAutoTick: false });
         } catch (err) {
           showToast(err.message || 'No se pudo leer la foto seleccionada.', 'error');
+        } finally {
+          if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
+            scheduleNextContinuousTick(1300);
+          }
         }
         e.target.value = '';
       });
 
-      // Cerrar cámara al salir o minimizar la app
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && scannerStream) closeScannerModal();
       });
