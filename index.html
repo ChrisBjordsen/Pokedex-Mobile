@@ -7,7 +7,7 @@
 
   <!-- Metadatos PWA / Móvil -->
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas con escáner de cámara." />
+  <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas con escáner de cámara e historial." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PokéTracker" />
@@ -140,6 +140,10 @@
         </button>
         <button data-tab="pokedex" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
           <span>📋</span> Pokédex e Ingreso Rápido
+        </button>
+        <button data-tab="history" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          <span>🕒</span> Historial
+          <span id="nav-history-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">0</span>
         </button>
         <button data-tab="stats" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
           <span>📊</span> Progreso y Exportar
@@ -278,7 +282,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-white">Pokédex Nacional (1,025)</h2>
-            <p class="text-xs text-slate-400">Haz clic en cualquier Pokémon para marcarlo como obtenido o quitarlo.</p>
+            <p class="text-xs text-slate-400">Haz clic en un Pokémon para marcarlo o quitarlo. Toca 👁️ para abrir su ficha.</p>
           </div>
           <button id="open-bulk-modal-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/20 transition flex items-center gap-2">
             <span>⚡</span> Ingreso Rápido por Números
@@ -315,7 +319,70 @@
       <div id="pokedex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
     </section>
 
-    <!-- ==================== PESTAÑA 4: PROGRESO Y EXPORTACIÓN ==================== -->
+    <!-- ==================== PESTAÑA 4: HISTORIAL DE ACTIVIDAD ==================== -->
+    <section id="tab-history" class="tab-section hidden space-y-5">
+      <!-- Resumen rápido de actividad -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400 font-medium">Ingresadas</p>
+          <p id="hist-stat-added" class="text-xl sm:text-2xl font-black text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400 font-medium">Quitadas</p>
+          <p id="hist-stat-removed" class="text-xl sm:text-2xl font-black text-rose-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400 font-medium">Buscadas</p>
+          <p id="hist-stat-searched" class="text-xl sm:text-2xl font-black text-sky-400 mt-0.5">0</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400 font-medium">Visualizadas</p>
+          <p id="hist-stat-viewed" class="text-xl sm:text-2xl font-black text-violet-400 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Barra de filtros y acciones -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Historial de Actividad</h2>
+            <p class="text-xs text-slate-400">Registro automático de cartas buscadas, visualizadas, ingresadas y quitadas (máx. 500 registros).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="export-history-btn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+              ⬇️ Exportar .TXT
+            </button>
+            <button id="clear-history-btn" class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
+              🗑️ Limpiar historial
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros por tipo -->
+        <div class="flex flex-wrap items-center gap-1.5" id="history-filter-pills">
+          <button data-hfilter="all" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition">Todas</button>
+          <button data-hfilter="added" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition">✅ Ingresadas</button>
+          <button data-hfilter="removed" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition">❌ Quitadas</button>
+          <button data-hfilter="searched" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition">🔍 Buscadas</button>
+          <button data-hfilter="viewed" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition">👁️ Visualizadas</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <input
+            id="history-search"
+            type="text"
+            placeholder="Filtrar historial por Pokémon, #, origen (Ej: Escáner, Carpeta)..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none"
+          />
+          <span id="history-count-label" class="text-xs text-slate-400 shrink-0">0 movimientos</span>
+        </div>
+      </div>
+
+      <!-- Lista de movimientos -->
+      <div id="history-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 5: PROGRESO Y EXPORTACIÓN ==================== -->
     <section id="tab-stats" class="tab-section hidden space-y-6">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
@@ -377,7 +444,7 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-3">
             <h3 class="text-base font-bold text-white">Respaldo JSON y Modo Offline</h3>
-            <p class="text-xs text-slate-400">Tu progreso se guarda automáticamente en este navegador, incluso sin internet. Exporta un JSON para respaldar o cambiar de equipo.</p>
+            <p class="text-xs text-slate-400">Tu colección, notas e historial se guardan automáticamente en este navegador. Exporta un JSON para respaldar o cambiar de equipo.</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button id="export-json-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
                 💾 Exportar JSON
@@ -401,7 +468,6 @@
   <!-- ================= MODAL: ESCÁNER DE CÁMARA OCR (INDIVIDUAL + CONTINUO) ================= -->
   <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
-      <!-- Cabecera + Selector de Modo -->
       <div class="px-4 py-3 border-b border-slate-800 space-y-2.5 shrink-0">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -411,7 +477,6 @@
           <button id="close-scanner-btn" class="text-slate-400 hover:text-white text-lg px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
         </div>
 
-        <!-- Tabs Individual vs Continuo -->
         <div class="flex items-center justify-between gap-2">
           <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
             <button id="scanner-mode-single-btn" class="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 text-white transition">
@@ -428,20 +493,16 @@
         </div>
       </div>
 
-      <!-- Cuerpo desplazable en pantallas pequeñas -->
       <div class="overflow-y-auto flex-1">
-        <!-- Visor de cámara -->
         <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
           <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
 
-          <!-- Mensaje de error si no hay cámara -->
           <div id="scanner-camera-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
             <span class="text-3xl">📸</span>
             <p id="scanner-camera-error-msg" class="text-xs sm:text-sm text-slate-300 max-w-xs">No se pudo acceder a la cámara en vivo.</p>
             <p class="text-[11px] text-slate-400">Puedes usar el botón <strong>"Foto"</strong> de abajo para escanear una foto de tu carta.</p>
           </div>
 
-          <!-- Franja guía para el nombre -->
           <div id="scanner-overlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
             <div id="scanner-guide-box" class="scanner-guide-box relative w-full max-w-[86%] h-[22%] min-h-[54px] max-h-[78px] rounded-xl border-2 border-emerald-400">
               <span class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
@@ -450,24 +511,19 @@
             </div>
           </div>
 
-          <!-- Indicador en vivo del modo continuo -->
           <div id="scanner-live-pill" class="hidden absolute top-3 left-3 items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
             <span id="scanner-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span id="scanner-live-text">Auto-escaneo activo</span>
           </div>
 
-          <!-- Botón de linterna -->
           <button id="scanner-torch-btn" class="hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
             🔦 Luz
           </button>
         </div>
 
-        <!-- Panel inferior del escáner -->
         <div class="p-4 space-y-3 bg-slate-900">
-          <!-- Tarjeta de resultado en vivo (solo Modo Continuo) -->
           <div id="continuous-result-card" class="hidden rounded-xl border p-3 transition-all"></div>
 
-          <!-- Barra de progreso OCR -->
           <div id="scanner-progress-wrap" class="hidden space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span id="scanner-status-text" class="text-amber-300 font-semibold">Procesando...</span>
@@ -478,7 +534,6 @@
             </div>
           </div>
 
-          <!-- Opciones del Modo Continuo -->
           <div id="continuous-options-bar" class="hidden flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2.5">
             <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer select-none">
               <input id="scanner-automark-toggle" type="checkbox" class="rounded bg-slate-900 border-slate-600 text-emerald-500 focus:ring-emerald-500" />
@@ -489,19 +544,16 @@
             </button>
           </div>
 
-          <!-- Vista previa del recorte enviado al OCR -->
           <div id="scanner-preview-wrap" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2">
             <canvas id="scanner-canvas" class="h-9 max-w-[65%] rounded border border-slate-700 bg-white object-contain"></canvas>
             <span class="text-[11px] text-slate-400 leading-tight">Última franja leída</span>
           </div>
 
-          <!-- Historial rápido de marcadas en esta sesión continua -->
           <div id="scanner-session-history" class="hidden space-y-1.5">
             <p class="text-[11px] font-semibold text-slate-400">Marcadas en esta sesión:</p>
             <div id="scanner-session-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
           </div>
 
-          <!-- Botones de acción -->
           <div class="flex flex-wrap gap-2">
             <button id="scanner-capture-btn" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
               <span>📸</span> <span id="scanner-capture-label">Capturar y leer</span>
@@ -572,7 +624,7 @@
   <!-- ================= TOAST DE NOTIFICACIONES ================= -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + ESCÁNER CONTINUO ================= -->
+  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + OCR + HISTORIAL ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -583,8 +635,10 @@
     // =========================================================================
     const TOTAL_POKEMON = 1025;
     const TOTAL_SHEETS = 57;
+    const MAX_HISTORY_ENTRIES = 500;
     const POKEDEX_CACHE_KEY = 'poketracker_1025_list_v1';
     const COLLECTION_STORAGE_KEY = 'poketracker_1025_collection_v1';
+    const HISTORY_STORAGE_KEY = 'poketracker_1025_history_v1';
     const UI_STATE_STORAGE_KEY = 'poketracker_1025_ui_state_v1';
 
     const OFFLINE_PLACEHOLDER_IMG =
@@ -645,12 +699,40 @@
       'golpe', 'fluido', 'brusco', 'delta', 'sp', 'fb', 'gl', 'c', 'e4', 'tag', 'equipo'
     ]);
 
+    const HISTORY_META = {
+      added: {
+        label: 'Ingresada',
+        icon: '✅',
+        badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        borderCls: 'border-emerald-500/30'
+      },
+      removed: {
+        label: 'Quitada',
+        icon: '❌',
+        badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        borderCls: 'border-rose-500/30'
+      },
+      searched: {
+        label: 'Buscada',
+        icon: '🔍',
+        badgeCls: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        borderCls: 'border-sky-500/30'
+      },
+      viewed: {
+        label: 'Visualizada',
+        icon: '👁️',
+        badgeCls: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
+        borderCls: 'border-violet-500/30'
+      }
+    };
+
     // =========================================================================
     // 2. ESTADO GLOBAL
     // =========================================================================
     let pokemonList = [];
     let ownedSet = new Set();
     let notesMap = {};
+    let historyLog = [];          // [{ uid, type, id?, ids?, source, detail?, timestamp }]
 
     let activeTab = 'verifier';
     let selectedVerifierId = null;
@@ -661,6 +743,8 @@
 
     let pokedexPage = 1;
     const POKEDEX_PER_PAGE = 54;
+
+    let historyFilter = 'all';    // 'all' | 'added' | 'removed' | 'searched' | 'viewed'
 
     // Firebase
     let db = null;
@@ -679,20 +763,29 @@
     let ocrWorker = null;
     let ocrBusy = false;
 
-    let scannerMode = 'single';          // 'single' | 'continuous'
-    let scannerAutoMark = false;         // Auto-marcar cartas faltantes con alta confianza
+    let scannerMode = 'single';
+    let scannerAutoMark = false;
     let continuousPaused = false;
     let continuousTimer = null;
-    let continuousDetected = null;       // { id, matches, cleaned, score, autoMarked }
+    let continuousDetected = null;
     let lastAutoDetectedId = null;
     let lastAutoDetectedAt = 0;
-    let sessionMarkedIds = [];           // IDs marcados durante la sesión continua actual
+    let sessionMarkedIds = [];
 
     // =========================================================================
     // 3. UTILIDADES DE FORMATO Y CARPETA
     // =========================================================================
     function formatId(id) {
       return '#' + String(id).padStart(4, '0');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function formatPokemonName(rawName) {
@@ -710,6 +803,24 @@
         .replace(/[^a-z0-9\s-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    }
+
+    function formatTimestamp(isoString) {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return '';
+      const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+      let rel = '';
+      if (diffSec < 45) rel = 'Ahora';
+      else if (diffSec < 3600) rel = `Hace ${Math.floor(diffSec / 60)} min`;
+      else if (diffSec < 86400) rel = `Hace ${Math.floor(diffSec / 3600)} h`;
+
+      const full = date.toLocaleString('es-CL', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      return rel ? `${rel} • ${full}` : full;
     }
 
     function getGeneration(id) {
@@ -784,7 +895,308 @@
     }
 
     // =========================================================================
-    // 4. ESCÁNER DE CÁMARA + MODO CONTINUO + OCR (TESSERACT.JS)
+    // 4. HISTORIAL DE ACTIVIDAD (BUSCADAS, VISUALIZADAS, INGRESADAS, QUITADAS)
+    // =========================================================================
+    function sanitizeHistoryArray(rawArr) {
+      if (!Array.isArray(rawArr)) return [];
+      const validTypes = new Set(['added', 'removed', 'searched', 'viewed']);
+      return rawArr
+        .filter(item => item && typeof item === 'object' && validTypes.has(item.type))
+        .map(item => {
+          const entry = {
+            uid: typeof item.uid === 'string' ? item.uid : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: item.type,
+            source: typeof item.source === 'string' ? item.source.slice(0, 60) : 'App',
+            detail: typeof item.detail === 'string' ? item.detail.slice(0, 120) : '',
+            timestamp: typeof item.timestamp === 'string' ? item.timestamp : new Date().toISOString()
+          };
+          if (Array.isArray(item.ids)) {
+            const cleanIds = item.ids
+              .map(n => Number(n))
+              .filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_POKEMON);
+            if (cleanIds.length === 0) return null;
+            entry.ids = cleanIds;
+          } else {
+            const idNum = Number(item.id);
+            if (!Number.isInteger(idNum) || idNum < 1 || idNum > TOTAL_POKEMON) return null;
+            entry.id = idNum;
+          }
+          return entry;
+        })
+        .filter(Boolean)
+        .slice(0, MAX_HISTORY_ENTRIES);
+    }
+
+    function saveHistoryToLocalStorage() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyLog));
+      } catch (err) {
+        console.error('Error guardando historial en localStorage:', err);
+      }
+    }
+
+    function updateHistoryNavBadge() {
+      const badge = document.getElementById('nav-history-badge');
+      if (!badge) return;
+      if (historyLog.length > 0) {
+        badge.textContent = historyLog.length > 99 ? '99+' : String(historyLog.length);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function recordHistory({ type, id = null, ids = null, source = 'App', detail = '' }) {
+      const nowIso = new Date().toISOString();
+
+      // Evitar duplicados seguidos del mismo Pokémon en menos de 5 segundos para vistas/búsquedas
+      if (id && (type === 'viewed' || type === 'searched') && historyLog.length > 0) {
+        const latest = historyLog[0];
+        const ageMs = Date.now() - new Date(latest.timestamp).getTime();
+        if (latest.type === type && latest.id === id && ageMs < 5000) {
+          latest.timestamp = nowIso;
+          if (detail) latest.detail = String(detail).slice(0, 120);
+          saveHistoryToLocalStorage();
+          if (activeTab === 'history') renderHistory();
+          return;
+        }
+      }
+
+      const entry = {
+        uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        type,
+        source: String(source || 'App').slice(0, 60),
+        detail: String(detail || '').slice(0, 120),
+        timestamp: nowIso
+      };
+
+      if (Array.isArray(ids) && ids.length > 1) {
+        entry.ids = ids;
+      } else if (Array.isArray(ids) && ids.length === 1) {
+        entry.id = ids[0];
+      } else if (Number.isInteger(id) && id >= 1 && id <= TOTAL_POKEMON) {
+        entry.id = id;
+      } else {
+        return;
+      }
+
+      historyLog.unshift(entry);
+      if (historyLog.length > MAX_HISTORY_ENTRIES) {
+        historyLog = historyLog.slice(0, MAX_HISTORY_ENTRIES);
+      }
+
+      saveHistoryToLocalStorage();
+      updateHistoryNavBadge();
+      scheduleSaveToCloud();
+      if (activeTab === 'history') renderHistory();
+    }
+
+    function renderHistory() {
+      // Actualizar contadores
+      let cAdded = 0, cRemoved = 0, cSearched = 0, cViewed = 0;
+      for (const h of historyLog) {
+        const weight = Array.isArray(h.ids) ? h.ids.length : 1;
+        if (h.type === 'added') cAdded += weight;
+        else if (h.type === 'removed') cRemoved += weight;
+        else if (h.type === 'searched') cSearched += weight;
+        else if (h.type === 'viewed') cViewed += weight;
+      }
+
+      document.getElementById('hist-stat-added').textContent = cAdded.toLocaleString('es-ES');
+      document.getElementById('hist-stat-removed').textContent = cRemoved.toLocaleString('es-ES');
+      document.getElementById('hist-stat-searched').textContent = cSearched.toLocaleString('es-ES');
+      document.getElementById('hist-stat-viewed').textContent = cViewed.toLocaleString('es-ES');
+
+      // Resaltar botón de filtro activo
+      document.querySelectorAll('.hfilter-btn').forEach(btn => {
+        const isActive = btn.dataset.hfilter === historyFilter;
+        btn.className = isActive
+          ? 'hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition'
+          : 'hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition';
+      });
+
+      const q = normalizeText(document.getElementById('history-search').value);
+      const filtered = historyLog.filter(entry => {
+        if (historyFilter !== 'all' && entry.type !== historyFilter) return false;
+        if (!q) return true;
+
+        const cleanQ = q.replace('#', '');
+        if (normalizeText(entry.source).includes(q)) return true;
+        if (normalizeText(entry.detail).includes(q)) return true;
+
+        if (entry.id) {
+          const p = pokemonList[entry.id - 1];
+          if (String(entry.id).includes(cleanQ) || formatId(entry.id).includes(q)) return true;
+          if (p && normalizeText(p.displayName).includes(q)) return true;
+        } else if (Array.isArray(entry.ids)) {
+          return entry.ids.some(id => {
+            const p = pokemonList[id - 1];
+            return String(id) === cleanQ || (p && normalizeText(p.displayName).includes(q));
+          });
+        }
+        return false;
+      });
+
+      document.getElementById('history-count-label').textContent = `${filtered.length} movimiento${filtered.length === 1 ? '' : 's'}`;
+      const listEl = document.getElementById('history-list');
+
+      if (historyLog.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center space-y-2">
+            <p class="text-3xl">🕒</p>
+            <p class="text-sm font-bold text-slate-200">Tu historial aún está vacío</p>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">Cada vez que busques, escanees, visualices, agregues o quites una carta aparecerá registrada aquí con su fecha y origen.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">
+            No hay movimientos que coincidan con los filtros seleccionados.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(entry => {
+        const meta = HISTORY_META[entry.type] || HISTORY_META.viewed;
+        const timeStr = formatTimestamp(entry.timestamp);
+
+        // Movimiento agrupado (Ingreso Rápido múltiple)
+        if (Array.isArray(entry.ids)) {
+          const previewIds = entry.ids.slice(0, 8);
+          const extraCount = entry.ids.length - previewIds.length;
+          return `
+            <div class="bg-slate-900/90 border ${meta.borderCls} rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${meta.badgeCls}">
+                    ${meta.icon} ${meta.label} (${entry.ids.length})
+                  </span>
+                  <span class="text-sm font-extrabold text-white">Lote de ${entry.ids.length} Pokémon</span>
+                  <span class="text-[11px] text-slate-400">• ${escapeHtml(entry.source)}</span>
+                </div>
+                <span class="text-[11px] text-slate-500">${timeStr}</span>
+              </div>
+
+              ${entry.detail ? `<p class="text-xs text-slate-400">Rango ingresado: <code class="text-slate-200">${escapeHtml(entry.detail)}</code></p>` : ''}
+
+              <div class="flex flex-wrap gap-1.5">
+                ${previewIds.map(id => {
+                  const p = pokemonList[id - 1];
+                  return `
+                    <button class="hist-inspect-btn px-2 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-200 transition" data-id="${id}">
+                      ${formatId(id)} ${p ? escapeHtml(p.displayName) : ''}
+                    </button>
+                  `;
+                }).join('')}
+                ${extraCount > 0 ? `<span class="px-2 py-1 rounded-lg bg-slate-950/60 text-[11px] text-slate-400 font-semibold">+${extraCount} más</span>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        // Movimiento individual de una carta
+        const p = pokemonList[entry.id - 1];
+        if (!p) return '';
+        const loc = getBinderLocation(entry.id);
+        const isOwnedNow = ownedSet.has(entry.id);
+        const canUndo =
+          (entry.type === 'added' && isOwnedNow) ||
+          (entry.type === 'removed' && !isOwnedNow);
+
+        return `
+          <div class="bg-slate-900/90 border ${meta.borderCls} rounded-2xl p-3 sm:p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <img
+                src="${getOfficialArtwork(entry.id)}"
+                onerror="window.handlePokemonImgError(this, ${entry.id})"
+                loading="lazy"
+                alt="${escapeHtml(p.displayName)}"
+                class="w-12 h-12 object-contain rounded-xl bg-slate-950/80 border border-slate-800 p-1 shrink-0 ${isOwnedNow ? '' : 'grayscale opacity-65'}"
+              />
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${meta.badgeCls}">
+                    ${meta.icon} ${meta.label}
+                  </span>
+                  <span class="text-xs font-bold text-slate-400">${formatId(entry.id)}</span>
+                  <span class="text-sm font-extrabold text-white truncate">${escapeHtml(p.displayName)}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 truncate">
+                  Hoja ${loc.sheet} • ${loc.side} • Esp. ${loc.pocket} &nbsp;|&nbsp; ${escapeHtml(entry.source)}${entry.detail ? ` ("${escapeHtml(entry.detail)}")` : ''}
+                </p>
+                <p class="text-[10px] text-slate-500">${timeStr}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 w-full sm:w-auto justify-end">
+              ${canUndo ? `
+                <button class="hist-undo-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 transition" data-id="${entry.id}" data-type="${entry.type}" title="Revertir este cambio">
+                  ↩ Deshacer
+                </button>
+              ` : ''}
+              <button class="hist-inspect-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-xs font-bold text-white transition" data-id="${entry.id}">
+                🔍 Ver
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.hist-inspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = parseInt(btn.dataset.id, 10);
+          openPokemonInVerifier(id, { recordType: 'viewed', source: 'Historial' });
+        });
+      });
+
+      listEl.querySelectorAll('.hist-undo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = parseInt(btn.dataset.id, 10);
+          const prevType = btn.dataset.type;
+          if (prevType === 'added' && ownedSet.has(id)) {
+            toggleOwned(id, false, 'Historial (Deshacer)');
+          } else if (prevType === 'removed' && !ownedSet.has(id)) {
+            toggleOwned(id, false, 'Historial (Deshacer)');
+          }
+        });
+      });
+    }
+
+    function buildHistoryText() {
+      const header = `PokéTracker 1025 - Historial de Actividad (${historyLog.length} registros)\n` +
+                     `================================================================\n`;
+      const lines = historyLog.map(entry => {
+        const meta = HISTORY_META[entry.type] || HISTORY_META.viewed;
+        const dt = new Date(entry.timestamp).toLocaleString('es-CL');
+        if (Array.isArray(entry.ids)) {
+          return `[${dt}] ${meta.label.toUpperCase()} (${entry.ids.length} cartas) | ${entry.source}${entry.detail ? ` (${entry.detail})` : ''}`;
+        }
+        const p = pokemonList[entry.id - 1];
+        return `[${dt}] ${meta.label.toUpperCase()} | ${formatId(entry.id)} ${p ? p.displayName : ''} | ${entry.source}${entry.detail ? ` ("${entry.detail}")` : ''}`;
+      }).join('\n');
+      return header + lines;
+    }
+
+    function openPokemonInVerifier(id, { recordType = null, source = 'App', detail = '' } = {}) {
+      const p = pokemonList[id - 1];
+      if (!p) return;
+      document.getElementById('verifier-input').value = `${formatId(id)} ${p.displayName}`;
+      document.getElementById('verifier-clear-btn').classList.remove('hidden');
+      document.getElementById('ocr-feedback-bar').classList.add('hidden');
+      switchTab('verifier');
+      renderVerifierCard(id);
+      if (recordType) {
+        recordHistory({ type: recordType, id, source, detail });
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 5. ESCÁNER DE CÁMARA + MODO CONTINUO + OCR (TESSERACT.JS)
     // =========================================================================
     function setScannerProgress(visible, text = '', pct = 0) {
       const wrap = document.getElementById('scanner-progress-wrap');
@@ -822,7 +1234,6 @@
       ocrWorker = await window.Tesseract.createWorker('eng', 1, {
         logger: (m) => {
           if (!m || !m.status) return;
-          // Evitar parpadeo de la barra en lecturas silenciosas del modo continuo
           if (scannerMode === 'continuous' && ocrWorker) return;
           if (m.status === 'recognizing text') {
             setScannerProgress(true, 'Leyendo nombre de la carta...', 30 + (m.progress || 0) * 70);
@@ -910,7 +1321,7 @@
           if (!p) return '';
           return `
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
-              ✓ ${formatId(id)} ${p.displayName}
+              ✓ ${formatId(id)} ${escapeHtml(p.displayName)}
             </span>
           `;
         })
@@ -945,13 +1356,13 @@
             <img
               src="${getOfficialArtwork(id)}"
               onerror="window.handlePokemonImgError(this, ${id})"
-              alt="${p.displayName}"
+              alt="${escapeHtml(p.displayName)}"
               class="w-12 h-12 object-contain rounded-lg bg-slate-950/80 p-1 shrink-0"
             />
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[11px] font-bold text-slate-400">${formatId(id)}</span>
-                <span class="text-sm font-extrabold text-white truncate">${p.displayName}</span>
+                <span class="text-sm font-extrabold text-white truncate">${escapeHtml(p.displayName)}</span>
                 ${autoMarked ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-300">Auto-marcada</span>` : ''}
               </div>
               <p class="text-[11px] text-slate-300">
@@ -977,7 +1388,7 @@
             <span class="text-[10px] text-slate-400">¿Otro?</span>
             ${alternatives.map(m => `
               <button class="cont-alt-btn px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200 transition" data-id="${m.id}">
-                ${formatId(m.id)} ${m.pokemon.displayName}
+                ${formatId(m.id)} ${escapeHtml(m.pokemon.displayName)}
               </button>
             `).join('')}
           </div>
@@ -986,7 +1397,7 @@
 
       document.getElementById('cont-toggle-owned-btn').addEventListener('click', () => {
         const wasOwned = ownedSet.has(id);
-        toggleOwned(id);
+        toggleOwned(id, false, 'Escáner Continuo');
         vibrateShort(30);
         if (!wasOwned) {
           if (!sessionMarkedIds.includes(id)) sessionMarkedIds.push(id);
@@ -1001,10 +1412,10 @@
       card.querySelectorAll('.cont-alt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const altId = parseInt(btn.dataset.id, 10);
-          // Si la anterior fue auto-marcada por error, revertirla antes de cambiar al candidato elegido
           if (continuousDetected.autoMarked && ownedSet.has(id)) {
             ownedSet.delete(id);
             sessionMarkedIds = sessionMarkedIds.filter(x => x !== id);
+            recordHistory({ type: 'removed', id, source: 'Escáner Continuo (Corrección)' });
             refreshAllViews();
             persistCollection();
           }
@@ -1017,6 +1428,7 @@
           };
           lastAutoDetectedId = altId;
           lastAutoDetectedAt = Date.now();
+          recordHistory({ type: 'viewed', id: altId, source: 'Escáner Continuo (Alternativa)' });
           renderContinuousResultCard();
           renderSessionMarkedChips();
         });
@@ -1066,7 +1478,6 @@
         continuousPaused = false;
         updateScannerModeUI();
         if (scannerStream) {
-          // Calentar el motor OCR una vez antes de iniciar el ciclo automático
           ensureOcrWorker(true)
             .then(() => {
               setScannerProgress(false);
@@ -1430,7 +1841,7 @@
         candWrap.classList.remove('hidden');
         candList.innerHTML = alternatives.map(m => `
           <button class="ocr-alt-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition" data-id="${m.id}">
-            ${formatId(m.id)} ${m.pokemon.displayName}
+            ${formatId(m.id)} ${escapeHtml(m.pokemon.displayName)}
           </button>
         `).join('');
 
@@ -1442,6 +1853,7 @@
             document.getElementById('verifier-input').value = `${formatId(id)} ${p.displayName}`;
             document.getElementById('verifier-clear-btn').classList.remove('hidden');
             renderVerifierCard(id);
+            recordHistory({ type: 'viewed', id, source: 'Escáner OCR (Alternativa)' });
             showOcrFeedback(rawCleaned, matches, id);
           });
         });
@@ -1483,11 +1895,10 @@
 
         const best = matches[0];
 
-        // ---- RAMA MODO CONTINUO (permanece dentro de la cámara) ----
+        // ---- RAMA MODO CONTINUO ----
         if (scannerMode === 'continuous') {
           setScannerProgress(false);
           const now = Date.now();
-          // Evitar repetir la misma carta mientras el usuario aún no la retira
           if (isAutoTick && best.id === lastAutoDetectedId && now - lastAutoDetectedAt < 4000) {
             return;
           }
@@ -1500,11 +1911,23 @@
             ownedSet.add(best.id);
             autoMarked = true;
             if (!sessionMarkedIds.includes(best.id)) sessionMarkedIds.push(best.id);
+            recordHistory({
+              type: 'added',
+              id: best.id,
+              source: 'Escáner Continuo (Auto)',
+              detail: cleaned || rawText
+            });
             refreshAllViews();
             persistCollection();
             vibrateShort([35, 45, 35]);
             flashGuideBox('border-amber-400');
           } else {
+            recordHistory({
+              type: 'viewed',
+              id: best.id,
+              source: 'Escáner Continuo',
+              detail: cleaned || rawText
+            });
             vibrateShort(25);
             flashGuideBox(ownedSet.has(best.id) ? 'border-emerald-400' : 'border-rose-400');
           }
@@ -1521,13 +1944,19 @@
           return;
         }
 
-        // ---- RAMA MODO INDIVIDUAL (cierra cámara y abre ficha completa) ----
+        // ---- RAMA MODO INDIVIDUAL ----
         const verifierInput = document.getElementById('verifier-input');
         verifierInput.value = `${formatId(best.id)} ${best.pokemon.displayName}`;
         document.getElementById('verifier-clear-btn').classList.remove('hidden');
 
         closeScannerModal();
         renderVerifierCard(best.id);
+        recordHistory({
+          type: 'viewed',
+          id: best.id,
+          source: 'Escáner OCR',
+          detail: cleaned || rawText
+        });
         showOcrFeedback(cleaned || rawText, matches, best.id);
         vibrateShort(35);
 
@@ -1551,7 +1980,7 @@
     }
 
     // =========================================================================
-    // 5. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
+    // 6. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
     // =========================================================================
     function updateOnlineStatusUI() {
       if (!navigator.onLine) {
@@ -1660,7 +2089,7 @@
     }
 
     // =========================================================================
-    // 6. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
+    // 7. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
     // =========================================================================
     function sanitizeCollectionData(data) {
       const arr = Array.isArray(data?.owned) ? data.owned : [];
@@ -1689,10 +2118,19 @@
       }
 
       try {
+        const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (rawHistory) {
+          historyLog = sanitizeHistoryArray(JSON.parse(rawHistory));
+        }
+      } catch (err) {
+        console.error('Error leyendo historial desde localStorage:', err);
+      }
+
+      try {
         const rawUI = localStorage.getItem(UI_STATE_STORAGE_KEY);
         if (rawUI) {
           const ui = JSON.parse(rawUI);
-          const validTabs = ['verifier', 'binder', 'pokedex', 'stats'];
+          const validTabs = ['verifier', 'binder', 'pokedex', 'history', 'stats'];
           if (validTabs.includes(ui.activeTab)) activeTab = ui.activeTab;
           if (ui.binderMode === 'sheet' || ui.binderMode === 'spread') binderMode = ui.binderMode;
           if (Number.isInteger(ui.currentSheet) && ui.currentSheet >= 1 && ui.currentSheet <= TOTAL_SHEETS) {
@@ -1792,12 +2230,18 @@
 
         onSnapshot(collectionDocRef, (snap) => {
           if (snap.exists()) {
-            const { cleanOwned, cleanNotes } = sanitizeCollectionData(snap.data());
+            const data = snap.data();
+            const { cleanOwned, cleanNotes } = sanitizeCollectionData(data);
             ownedSet = cleanOwned;
             notesMap = cleanNotes;
+            if (Array.isArray(data.history)) {
+              historyLog = sanitizeHistoryArray(data.history);
+              saveHistoryToLocalStorage();
+              updateHistoryNavBadge();
+            }
             saveToLocalStorage(true);
             refreshAllViews();
-          } else if (ownedSet.size > 0 || Object.keys(notesMap).length > 0) {
+          } else if (ownedSet.size > 0 || Object.keys(notesMap).length > 0 || historyLog.length > 0) {
             scheduleSaveToCloud();
           }
           updateOnlineStatusUI();
@@ -1822,6 +2266,7 @@
           await setDoc(collectionDocRef, {
             owned: ownedArray,
             notes: notesMap,
+            history: historyLog.slice(0, MAX_HISTORY_ENTRIES),
             updatedAt: new Date().toISOString()
           });
           setSyncStatus('saved', 'Sincronizado');
@@ -1832,12 +2277,14 @@
       }, 350);
     }
 
-    function toggleOwned(id, silent = false) {
+    function toggleOwned(id, silent = false, source = 'Manual') {
       if (ownedSet.has(id)) {
         ownedSet.delete(id);
+        recordHistory({ type: 'removed', id, source });
         if (!silent) showToast(`Quitado: ${formatId(id)} ${pokemonList[id - 1]?.displayName || ''}`, 'info');
       } else {
         ownedSet.add(id);
+        recordHistory({ type: 'added', id, source });
         if (!silent) showToast(`¡Agregado! ${formatId(id)} ${pokemonList[id - 1]?.displayName || ''}`, 'success');
       }
       refreshAllViews();
@@ -1857,7 +2304,7 @@
     }
 
     // =========================================================================
-    // 7. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE)
+    // 8. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE)
     // =========================================================================
     async function loadPokemonData() {
       const loadingSubtext = document.getElementById('loading-subtext');
@@ -1910,6 +2357,7 @@
       document.getElementById('app-content').classList.remove('hidden');
       populateStaticControls();
       syncBinderModeButtons();
+      updateHistoryNavBadge();
       switchTab(activeTab, false);
       if (selectedVerifierId) {
         const p = pokemonList[selectedVerifierId - 1];
@@ -1924,7 +2372,7 @@
     }
 
     // =========================================================================
-    // 8. CONTROLES ESTÁTICOS
+    // 9. CONTROLES ESTÁTICOS
     // =========================================================================
     function populateStaticControls() {
       updateBinderSelectOptions();
@@ -2004,14 +2452,16 @@
     }
 
     // =========================================================================
-    // 9. ACTUALIZACIÓN GENERAL
+    // 10. ACTUALIZACIÓN GENERAL
     // =========================================================================
     function refreshAllViews() {
       updateHeaderProgress();
+      updateHistoryNavBadge();
       if (pokemonList.length === 0) return;
       if (selectedVerifierId) renderVerifierCard(selectedVerifierId, false);
       if (activeTab === 'binder') renderBinder();
       if (activeTab === 'pokedex') renderPokedex();
+      if (activeTab === 'history') renderHistory();
       if (activeTab === 'stats') renderStats();
       if (scannerMode === 'continuous' && continuousDetected) renderContinuousResultCard();
     }
@@ -2024,7 +2474,7 @@
     }
 
     // =========================================================================
-    // 10. PESTAÑA 1: VERIFICADOR
+    // 11. PESTAÑA 1: VERIFICADOR
     // =========================================================================
     function shareSingleOnWhatsApp(id) {
       const p = pokemonList[id - 1];
@@ -2093,11 +2543,11 @@
               <img
                 src="${getOfficialArtwork(id)}"
                 onerror="window.handlePokemonImgError(this, ${id})"
-                alt="${p.displayName}"
+                alt="${escapeHtml(p.displayName)}"
                 class="w-40 h-40 sm:w-48 sm:h-48 object-contain drop-shadow-2xl ${isOwned ? '' : 'opacity-80'}"
               />
               <span class="mt-2 text-xs font-bold text-slate-400">${formatId(id)}</span>
-              <h2 class="text-2xl font-black text-white text-center">${p.displayName}</h2>
+              <h2 class="text-2xl font-black text-white text-center">${escapeHtml(p.displayName)}</h2>
             </div>
 
             <div class="md:col-span-5 space-y-4">
@@ -2133,7 +2583,7 @@
                   <input
                     id="verifier-note-input"
                     type="text"
-                    value="${note.replace(/"/g, '&quot;')}"
+                    value="${escapeHtml(note)}"
                     placeholder="Ej: 151 Reverse Holo / Español"
                     class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none"
                   />
@@ -2154,7 +2604,7 @@
         </div>
       `;
 
-      document.getElementById('verifier-toggle-btn').addEventListener('click', () => toggleOwned(id));
+      document.getElementById('verifier-toggle-btn').addEventListener('click', () => toggleOwned(id, false, 'Verificador'));
       document.getElementById('verifier-goto-sheet-btn').addEventListener('click', () => jumpToBinderSheet(loc.sheet));
       document.getElementById('verifier-wa-btn').addEventListener('click', () => shareSingleOnWhatsApp(id));
       const noteInput = document.getElementById('verifier-note-input');
@@ -2165,7 +2615,7 @@
     }
 
     // =========================================================================
-    // 11. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
+    // 12. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
     // =========================================================================
     function renderBinderSideCard(sheetNum, sideName) {
       const isFront = sideName === 'Frente';
@@ -2216,12 +2666,12 @@
               src="${getOfficialArtwork(id)}"
               onerror="window.handlePokemonImgError(this, ${id})"
               loading="lazy"
-              alt="${p.displayName}"
+              alt="${escapeHtml(p.displayName)}"
               class="w-14 h-14 sm:w-16 sm:h-16 object-contain my-1"
             />
 
             <div class="w-full truncate text-[11px] font-bold ${isOwned ? 'text-white' : 'text-slate-400'}">
-              ${p.displayName}
+              ${escapeHtml(p.displayName)}
             </div>
 
             ${isOwned ? `<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✓</span>` : ''}
@@ -2309,13 +2759,13 @@
 
       container.querySelectorAll('.binder-pocket-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          toggleOwned(parseInt(btn.dataset.id, 10));
+          toggleOwned(parseInt(btn.dataset.id, 10), false, 'Carpeta Física');
         });
       });
     }
 
     // =========================================================================
-    // 12. PESTAÑA 3: POKÉDEX COMPLETA
+    // 13. PESTAÑA 3: POKÉDEX COMPLETA
     // =========================================================================
     function getFilteredPokedex() {
       const q = document.getElementById('pokedex-search').value.trim().toLowerCase();
@@ -2359,11 +2809,13 @@
         const isOwned = ownedSet.has(p.id);
         const loc = getBinderLocation(p.id);
         return `
-          <button
-            class="pokedex-card-btn relative rounded-xl p-3 flex flex-col items-center text-center transition-all cursor-pointer ${
+          <div
+            class="pokedex-card-btn relative rounded-xl p-3 flex flex-col items-center text-center transition-all cursor-pointer select-none ${
               isOwned ? 'pocket-owned' : 'pocket-missing hover:border-slate-500'
             }"
             data-id="${p.id}"
+            role="button"
+            tabindex="0"
           >
             <div class="w-full flex items-center justify-between text-[10px] font-bold">
               <span class="${isOwned ? 'text-emerald-400' : 'text-slate-500'}">${formatId(p.id)}</span>
@@ -2373,18 +2825,33 @@
               src="${getOfficialArtwork(p.id)}"
               onerror="window.handlePokemonImgError(this, ${p.id})"
               loading="lazy"
-              alt="${p.displayName}"
+              alt="${escapeHtml(p.displayName)}"
               class="w-16 h-16 sm:w-20 sm:h-20 object-contain my-1.5"
             />
-            <span class="w-full truncate text-xs font-bold ${isOwned ? 'text-white' : 'text-slate-400'}">${p.displayName}</span>
+            <span class="w-full truncate text-xs font-bold ${isOwned ? 'text-white' : 'text-slate-400'}">${escapeHtml(p.displayName)}</span>
             <span class="text-[10px] text-slate-500 mt-0.5">${loc.side} • Esp. ${loc.pocket}</span>
             ${isOwned ? `<span class="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
-          </button>
+            <button
+              class="pokedex-inspect-btn absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-slate-950/80 hover:bg-slate-800 border border-slate-700/70 text-[11px] flex items-center justify-center text-slate-300 hover:text-white transition"
+              data-id="${p.id}"
+              title="Ver detalle en Verificador"
+            >👁️</button>
+          </div>
         `;
       }).join('');
 
-      grid.querySelectorAll('.pokedex-card-btn').forEach(btn => {
-        btn.addEventListener('click', () => toggleOwned(parseInt(btn.dataset.id, 10)));
+      grid.querySelectorAll('.pokedex-card-btn').forEach(card => {
+        card.addEventListener('click', () => {
+          toggleOwned(parseInt(card.dataset.id, 10), false, 'Pokédex');
+        });
+      });
+
+      grid.querySelectorAll('.pokedex-inspect-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = parseInt(btn.dataset.id, 10);
+          openPokemonInVerifier(id, { recordType: 'viewed', source: 'Pokédex' });
+        });
       });
     }
 
@@ -2418,9 +2885,23 @@
         return;
       }
 
+      const changedIds = [];
       ids.forEach(id => {
-        if (mode === 'add') ownedSet.add(id);
-        else ownedSet.delete(id);
+        if (mode === 'add') {
+          if (!ownedSet.has(id)) changedIds.push(id);
+          ownedSet.add(id);
+        } else {
+          if (ownedSet.has(id)) changedIds.push(id);
+          ownedSet.delete(id);
+        }
+      });
+
+      const loggedIds = (changedIds.length > 0 ? changedIds : Array.from(ids)).sort((a, b) => a - b);
+      recordHistory({
+        type: mode === 'add' ? 'added' : 'removed',
+        ids: loggedIds,
+        source: 'Ingreso Rápido',
+        detail: raw
       });
 
       refreshAllViews();
@@ -2436,7 +2917,7 @@
     }
 
     // =========================================================================
-    // 13. PESTAÑA 4: PROGRESO, EXPORTACIÓN Y WHATSAPP
+    // 14. PESTAÑA 5: PROGRESO, EXPORTACIÓN Y WHATSAPP
     // =========================================================================
     function renderStats() {
       const owned = ownedSet.size;
@@ -2580,7 +3061,7 @@
     }
 
     // =========================================================================
-    // 14. NAVEGACIÓN Y EVENTOS
+    // 15. NAVEGACIÓN Y EVENTOS
     // =========================================================================
     function switchTab(tabName, shouldSaveState = true) {
       if (tabName !== 'verifier' && scannerStream) closeScannerModal();
@@ -2600,6 +3081,7 @@
       if (pokemonList.length === 0) return;
       if (tabName === 'binder') renderBinder();
       if (tabName === 'pokedex') renderPokedex();
+      if (tabName === 'history') renderHistory();
       if (tabName === 'stats') renderStats();
     }
 
@@ -2616,6 +3098,15 @@
             console.error('Error sincronizando pestañas:', err);
           }
         }
+        if (e.key === HISTORY_STORAGE_KEY && e.newValue) {
+          try {
+            historyLog = sanitizeHistoryArray(JSON.parse(e.newValue));
+            updateHistoryNavBadge();
+            if (activeTab === 'history') renderHistory();
+          } catch (err) {
+            console.error('Error sincronizando historial:', err);
+          }
+        }
       });
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -2623,6 +3114,40 @@
       });
 
       document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
+
+      // Historial: filtros, búsqueda, exportar y limpiar
+      document.querySelectorAll('.hfilter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          historyFilter = btn.dataset.hfilter;
+          renderHistory();
+        });
+      });
+
+      document.getElementById('history-search').addEventListener('input', () => {
+        renderHistory();
+      });
+
+      document.getElementById('export-history-btn').addEventListener('click', () => {
+        if (historyLog.length === 0) {
+          showToast('No hay movimientos para exportar', 'info');
+          return;
+        }
+        downloadFile(buildHistoryText(), 'poketracker-1025-historial.txt', 'text/plain;charset=utf-8');
+        showToast('Historial descargado en .TXT', 'success');
+      });
+
+      document.getElementById('clear-history-btn').addEventListener('click', () => {
+        if (historyLog.length === 0) return;
+        if (!window.confirm('¿Seguro que quieres borrar todo el historial de actividad? (Tu colección de cartas NO se borrará).')) {
+          return;
+        }
+        historyLog = [];
+        saveHistoryToLocalStorage();
+        updateHistoryNavBadge();
+        scheduleSaveToCloud();
+        renderHistory();
+        showToast('Historial limpiado', 'info');
+      });
 
       // Escáner OCR y Modo Continuo
       document.getElementById('open-scanner-btn').addEventListener('click', openScannerModal);
@@ -2707,7 +3232,7 @@
         ).slice(0, 12);
 
         if (matches.length === 0) {
-          suggestionsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Sin resultados para "${verifierInput.value}"</div>`;
+          suggestionsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Sin resultados para "${escapeHtml(verifierInput.value)}"</div>`;
         } else {
           suggestionsBox.innerHTML = matches.map(p => {
             const isOwned = ownedSet.has(p.id);
@@ -2717,7 +3242,7 @@
                   <img src="${getFallbackSprite(p.id)}" onerror="this.onerror=null;this.src='${OFFLINE_PLACEHOLDER_IMG}';" class="w-8 h-8 object-contain" alt="" />
                   <div>
                     <span class="text-xs font-bold text-slate-400 mr-1.5">${formatId(p.id)}</span>
-                    <span class="text-sm font-semibold text-white">${p.displayName}</span>
+                    <span class="text-sm font-semibold text-white">${escapeHtml(p.displayName)}</span>
                   </div>
                 </div>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isOwned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
@@ -2731,12 +3256,19 @@
 
         suggestionsBox.querySelectorAll('.suggestion-item').forEach(item => {
           item.addEventListener('click', () => {
+            const typedQuery = verifierInput.value.trim();
             const id = parseInt(item.dataset.id, 10);
             verifierInput.value = `${formatId(id)} ${pokemonList[id - 1].displayName}`;
             clearBtn.classList.remove('hidden');
             suggestionsBox.classList.add('hidden');
             document.getElementById('ocr-feedback-bar').classList.add('hidden');
             renderVerifierCard(id);
+            recordHistory({
+              type: 'searched',
+              id,
+              source: 'Buscador',
+              detail: typedQuery
+            });
           });
         });
       });
@@ -2773,6 +3305,7 @@
           clearBtn.classList.remove('hidden');
           document.getElementById('ocr-feedback-bar').classList.add('hidden');
           renderVerifierCard(id);
+          recordHistory({ type: 'viewed', id, source: 'Acceso Rápido' });
         });
       });
 
@@ -2889,13 +3422,14 @@
 
       document.getElementById('export-json-btn').addEventListener('click', () => {
         const payload = {
-          version: 1,
+          version: 2,
           exportedAt: new Date().toISOString(),
           owned: Array.from(ownedSet).sort((a, b) => a - b),
-          notes: notesMap
+          notes: notesMap,
+          history: historyLog
         };
         downloadFile(JSON.stringify(payload, null, 2), 'poketracker-1025-respaldo.json', 'application/json');
-        showToast('Respaldo JSON exportado', 'success');
+        showToast('Respaldo JSON exportado (incluye historial)', 'success');
       });
 
       document.getElementById('import-json-input').addEventListener('change', (e) => {
@@ -2909,6 +3443,10 @@
             const { cleanOwned, cleanNotes } = sanitizeCollectionData(parsed);
             ownedSet = cleanOwned;
             notesMap = cleanNotes;
+            if (Array.isArray(parsed.history)) {
+              historyLog = sanitizeHistoryArray(parsed.history);
+              saveHistoryToLocalStorage();
+            }
             refreshAllViews();
             persistCollection();
             showToast(`Respaldo importado: ${ownedSet.size} Pokémon cargados`, 'success');
@@ -2922,7 +3460,7 @@
     }
 
     // =========================================================================
-    // 15. ARRANQUE
+    // 16. ARRANQUE
     // =========================================================================
     loadFromLocalStorage();
     bindEvents();
