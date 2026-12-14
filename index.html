@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéTracker 1025 — Colección de Carpeta TCG</title>
+
+  <!-- Metadatos PWA / Móvil -->
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PokéTracker" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            binder: '#0b0f19',
+            pocket: '#121826',
+            pokered: '#ef4444',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .binder-page {
+      background: linear-gradient(145deg, #111622 0%, #0a0e17 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 16px 32px rgba(0,0,0,0.45);
+    }
+    .pocket-owned {
+      background: linear-gradient(160deg, rgba(16,185,129,0.12) 0%, rgba(15,23,42,0.95) 100%);
+      border: 1.5px solid rgba(16,185,129,0.55);
+      box-shadow: 0 4px 14px rgba(16,185,129,0.12);
+    }
+    .pocket-missing {
+      background: rgba(15,23,42,0.55);
+      border: 1.5px dashed rgba(100,116,139,0.45);
+    }
+    .pocket-missing img {
+      filter: grayscale(100%) opacity(0.32);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .pocket-missing:hover img {
+      filter: grayscale(40%) opacity(0.7);
+      transform: scale(1.05);
+    }
+    .pocket-owned img {
+      transition: transform 0.2s ease;
+    }
+    .pocket-owned:hover img {
+      transform: scale(1.07);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-500/30 selection:text-white">
+
+  <!-- ================= HEADER Y BARRA DE PROGRESO GLOBAL ================= -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-600/25 shrink-0">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="3" y1="12" x2="9" y2="12"></line>
+              <line x1="15" y1="12" x2="21" y2="12"></line>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+              PokéTracker <span class="text-red-500">1025</span>
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-400">Carpeta 57 Hojas • 9 bolsillos/lado</p>
+          </div>
+        </div>
+
+        <!-- Progreso Global + Botón Instalar + Estado de Sincronización -->
+        <div class="flex items-center gap-2.5 sm:gap-4 flex-1 sm:flex-initial justify-end">
+          <div class="flex-1 sm:w-52 md:w-60 max-w-xs">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-300">Progreso</span>
+              <span id="header-progress-text" class="font-bold text-emerald-400">0 / 1025 (0.0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/60">
+              <div id="header-progress-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Botón Instalar PWA -->
+          <button id="pwa-install-btn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 hover:bg-red-500 text-white shadow-md shadow-red-600/25 transition shrink-0">
+            <span>📲</span>
+            <span class="hidden sm:inline">Instalar App</span>
+            <span class="sm:hidden">Instalar</span>
+          </button>
+
+          <!-- Indicador de guardado / offline -->
+          <div id="sync-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium bg-slate-900 border border-slate-700 text-slate-300 shrink-0">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="sync-label">Cargando...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navegación por Pestañas -->
+      <nav class="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" aria-label="Secciones principales">
+        <button data-tab="verifier" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-red-600 text-white shadow-md shadow-red-600/20">
+          <span>🔍</span> Buscador / Verificador
+        </button>
+        <button data-tab="binder" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          <span>📖</span> Carpeta Física (57)
+        </button>
+        <button data-tab="pokedex" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          <span>📋</span> Pokédex e Ingreso Rápido
+        </button>
+        <button data-tab="stats" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          <span>📊</span> Progreso y Exportar
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= ESTADO DE CARGA INICIAL ================= -->
+  <div id="loading-screen" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-16 h-16 rounded-full border-4 border-slate-800 border-t-red-500 animate-spin mb-4"></div>
+    <h2 class="text-xl font-bold text-white mb-1">Cargando los 1,025 Pokémon...</h2>
+    <p id="loading-subtext" class="text-sm text-slate-400 max-w-md">Consultando la PokéAPI oficial y preparando tu carpeta de 57 hojas.</p>
+    <button id="retry-load-btn" class="hidden mt-5 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm transition shadow-lg">
+      Reintentar conexión
+    </button>
+  </div>
+
+  <!-- ================= CONTENIDO PRINCIPAL ================= -->
+  <main id="app-content" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== PESTAÑA 1: BUSCADOR / VERIFICADOR ==================== -->
+    <section id="tab-verifier" class="tab-section space-y-6">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+        <div class="max-w-2xl mx-auto">
+          <label for="verifier-input" class="block text-sm font-semibold text-slate-300 mb-2">
+            Busca un Pokémon por nombre o número (#0001 - #1025)
+          </label>
+          <div class="relative">
+            <input
+              id="verifier-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Ej: Pikachu, Charizard, 25, 151, Miraidon..."
+              class="w-full pl-11 pr-10 py-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 focus:ring-2 focus:ring-red-500/25 text-white placeholder-slate-500 text-base outline-none transition"
+            />
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg">🔍</span>
+            <button id="verifier-clear-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">✕</button>
+
+            <!-- Sugerencias en vivo -->
+            <div id="verifier-suggestions" class="hidden absolute left-0 right-0 mt-2 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-30 max-h-72 overflow-y-auto divide-y divide-slate-800"></div>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">
+            Ideal para revisar rápidamente en tiendas o intercambios si ya tienes la carta y en qué bolsillo exacto va.
+          </p>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Resultado del Verificador -->
+      <div id="verifier-result" class="hidden"></div>
+
+      <!-- Accesos rápidos -->
+      <div id="verifier-empty" class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 text-center">
+        <p class="text-slate-300 font-medium mb-3">Ejemplos rápidos para probar el verificador:</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button class="quick-verify px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition" data-id="1">#0001 Bulbasaur</button>
+          <button class="quick-verify px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition" data-id="25">#0025 Pikachu</button>
+          <button class="quick-verify px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition" data-id="150">#0150 Mewtwo</button>
+          <button class="quick-verify px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition" data-id="384">#0384 Rayquaza</button>
+          <button class="quick-verify px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition" data-id="1025">#1025 Pecharunt</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: CARPETA FÍSICA (57 HOJAS) ==================== -->
+    <section id="tab-binder" class="tab-section hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button id="mode-sheet-btn" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-red-600 text-white transition">
+              Por Hoja (Frente y Reverso)
+            </button>
+            <button id="mode-spread-btn" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition">
+              Carpeta Abierta
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs sm:text-sm">
+            <span id="binder-info-badge" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 font-semibold text-emerald-400">
+              Hoja 1: 0 / 18
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="binder-prev-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold text-sm transition">
+              ← Anterior
+            </button>
+            <select id="binder-sheet-select" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-red-500"></select>
+            <button id="binder-next-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold text-sm transition">
+              Siguiente →
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            <span class="text-xs text-slate-400 mr-1 shrink-0">Ir a Gen:</span>
+            <div id="binder-gen-jumps" class="flex items-center gap-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="binder-grid-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: POKÉDEX COMPLETA E INGRESO RÁPIDO ==================== -->
+    <section id="tab-pokedex" class="tab-section hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Pokédex Nacional (1,025)</h2>
+            <p class="text-xs text-slate-400">Haz clic en cualquier Pokémon para marcarlo como obtenido o quitarlo.</p>
+          </div>
+          <button id="open-bulk-modal-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/20 transition flex items-center gap-2">
+            <span>⚡</span> Ingreso Rápido por Números
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            id="pokedex-search"
+            type="text"
+            placeholder="Filtrar por nombre o #..."
+            class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none"
+          />
+          <select id="pokedex-status-filter" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white outline-none">
+            <option value="all">Estado: Todos (1,025)</option>
+            <option value="owned">Solo los que YA tengo</option>
+            <option value="missing">Solo los que ME FALTAN</option>
+          </select>
+          <select id="pokedex-gen-filter" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white outline-none">
+            <option value="all">Generación: Todas (1 - 9)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+          <span id="pokedex-count-label">Mostrando 0 resultados</span>
+          <div class="flex items-center gap-2">
+            <button id="pokedex-prev-page" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold">← Ant.</button>
+            <span id="pokedex-page-indicator" class="font-semibold text-slate-200">Página 1 / 1</span>
+            <button id="pokedex-next-page" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold">Sig. →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pokedex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: PROGRESO Y EXPORTACIÓN ==================== -->
+    <section id="tab-stats" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Obtenidos</p>
+          <p id="stat-owned" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Faltantes</p>
+          <p id="stat-missing" class="text-2xl sm:text-3xl font-black text-rose-400 mt-1">1,025</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Completado</p>
+          <p id="stat-percent" class="text-2xl sm:text-3xl font-black text-amber-400 mt-1">0.0%</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400 font-medium">Hojas al 100%</p>
+          <p id="stat-sheets" class="text-2xl sm:text-3xl font-black text-sky-400 mt-1">0 / 57</p>
+        </div>
+      </div>
+
+      <!-- Desglose por Generación -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <h3 class="text-base font-bold text-white mb-4">Progreso por Generación</h3>
+        <div id="stats-generations" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Exportación, WhatsApp y Respaldo -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Lista de Faltantes + WhatsApp -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3.5">
+          <div>
+            <h3 class="text-base font-bold text-white">Lista de Faltantes y WhatsApp</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Filtra por generación para enviar listas cortas y claras en grupos o tiendas.</p>
+          </div>
+
+          <div class="space-y-2.5">
+            <select id="export-gen-filter" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white outline-none focus:border-emerald-500">
+              <option value="all">Todas las generaciones (1 - 9)</option>
+            </select>
+
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="export-compact-toggle" type="checkbox" class="rounded bg-slate-950 border-slate-600 text-emerald-500 focus:ring-emerald-500" />
+              <span>Formato compacto (solo números, ideal si te faltan muchos)</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="whatsapp-missing-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition shadow-lg shadow-emerald-600/20 flex items-center gap-1.5">
+              <span>💬</span> Enviar por WhatsApp
+            </button>
+            <button id="copy-missing-btn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
+              📋 Copiar
+            </button>
+            <button id="download-missing-btn" class="px-3.5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-semibold transition">
+              ⬇️ .TXT
+            </button>
+          </div>
+        </div>
+
+        <!-- Respaldo JSON + Estado Offline -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-white">Respaldo JSON y Modo Offline</h3>
+            <p class="text-xs text-slate-400">Tu progreso se guarda automáticamente en este navegador, incluso sin internet. Exporta un JSON para respaldar o cambiar de equipo.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="export-json-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
+                💾 Exportar JSON
+              </button>
+              <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
+                📂 Importar JSON
+                <input id="import-json-input" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="pwa-status-box" class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-xs text-slate-400 flex items-center justify-between gap-2">
+            <span id="pwa-status-text">Comprobando modo offline...</span>
+            <span id="pwa-status-pill" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-semibold shrink-0">PWA</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODAL: INGRESO RÁPIDO POR NÚMEROS ================= -->
+  <div id="bulk-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2"><span>⚡</span> Ingreso Rápido por Números</h3>
+        <button id="close-bulk-modal-btn" class="text-slate-400 hover:text-white text-lg p-1">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300">
+        Escribe números individuales o rangos separados por comas o espacios para actualizar tu carpeta en segundos.
+      </p>
+      <div class="text-xs bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-400">
+        <strong class="text-slate-200">Ejemplo:</strong> <code class="text-emerald-400">1-15, 25, 150, 151, 200-210</code>
+      </div>
+      <textarea
+        id="bulk-input"
+        rows="4"
+        placeholder="Ej: 1-151, 152, 249-251, 384..."
+        class="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-white text-sm outline-none resize-none"
+      ></textarea>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button id="bulk-remove-btn" class="px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-semibold text-xs sm:text-sm transition">
+          Quitar de la carpeta
+        </button>
+        <button id="bulk-add-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-lg">
+          ✓ Marcar como obtenidos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GUÍA INSTALACIÓN iOS ================= -->
+  <div id="ios-install-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Instalar en iPhone / iPad</h3>
+        <button id="close-ios-modal-btn" class="text-slate-400 hover:text-white text-lg p-1">✕</button>
+      </div>
+      <ol class="text-xs sm:text-sm text-slate-300 space-y-2 list-decimal list-inside">
+        <li>Abre esta página en <strong>Safari</strong>.</li>
+        <li>Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba).</li>
+        <li>Selecciona <strong>"Agregar a inicio"</strong> y confirma.</li>
+      </ol>
+      <button id="ios-modal-ok-btn" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
+        Entendido
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= TOAST DE NOTIFICACIONES ================= -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CONSTANTES Y DEFINICIÓN DE GENERACIONES
+    // =========================================================================
+    const TOTAL_POKEMON = 1025;
+    const TOTAL_SHEETS = 57;
+    const POKEDEX_CACHE_KEY = 'poketracker_1025_list_v1';
+    const COLLECTION_STORAGE_KEY = 'poketracker_1025_collection_v1';
+    const UI_STATE_STORAGE_KEY = 'poketracker_1025_ui_state_v1';
+
+    // Imagen SVG inline de respaldo cuando no hay internet y el sprite no fue cacheado aún
+    const OFFLINE_PLACEHOLDER_IMG =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="26" stroke="#475569" stroke-width="4"/>
+          <line x1="6" y1="32" x2="24" y2="32" stroke="#475569" stroke-width="4"/>
+          <line x1="40" y1="32" x2="58" y2="32" stroke="#475569" stroke-width="4"/>
+          <circle cx="32" cy="32" r="8" stroke="#64748b" stroke-width="4"/>
+        </svg>`
+      );
+
+    const GENERATIONS = [
+      { id: 1, name: 'Gen 1', region: 'Kanto', start: 1, end: 151 },
+      { id: 2, name: 'Gen 2', region: 'Johto', start: 152, end: 251 },
+      { id: 3, name: 'Gen 3', region: 'Hoenn', start: 252, end: 386 },
+      { id: 4, name: 'Gen 4', region: 'Sinnoh', start: 387, end: 493 },
+      { id: 5, name: 'Gen 5', region: 'Unova / Teselia', start: 494, end: 649 },
+      { id: 6, name: 'Gen 6', region: 'Kalos', start: 650, end: 721 },
+      { id: 7, name: 'Gen 7', region: 'Alola', start: 722, end: 809 },
+      { id: 8, name: 'Gen 8', region: 'Galar / Hisui', start: 810, end: 905 },
+      { id: 9, name: 'Gen 9', region: 'Paldea', start: 906, end: 1025 },
+    ];
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL
+    // =========================================================================
+    let pokemonList = [];
+    let ownedSet = new Set();
+    let notesMap = {};
+
+    let activeTab = 'verifier';
+    let selectedVerifierId = null;
+
+    let binderMode = 'sheet';
+    let currentSheet = 1;
+    let currentSpread = 1;
+
+    let pokedexPage = 1;
+    const POKEDEX_PER_PAGE = 54;
+
+    // Firebase
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let collectionDocRef = null;
+    let saveTimeout = null;
+
+    // PWA
+    let deferredInstallPrompt = null;
+
+    // =========================================================================
+    // 3. UTILIDADES DE FORMATO Y CARPETA
+    // =========================================================================
+    function formatId(id) {
+      return '#' + String(id).padStart(4, '0');
+    }
+
+    function formatPokemonName(rawName) {
+      return rawName
+        .split('-')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+    }
+
+    function getGeneration(id) {
+      return GENERATIONS.find(g => id >= g.start && id <= g.end) || GENERATIONS[0];
+    }
+
+    function getBinderLocation(id) {
+      const sheet = Math.ceil(id / 18);
+      const posInSheet = (id - 1) % 18;
+      const side = posInSheet < 9 ? 'Frente' : 'Reverso';
+      const pocket = (posInSheet % 9) + 1;
+      const row = Math.floor((pocket - 1) / 3) + 1;
+      const col = ((pocket - 1) % 3) + 1;
+      const page = Math.ceil(id / 9);
+      return { sheet, posInSheet, side, pocket, row, col, page };
+    }
+
+    function getOfficialArtwork(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    function getFallbackSprite(id) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+    }
+
+    window.handlePokemonImgError = function(img, id) {
+      const step = img.dataset.fallbackStep || '0';
+      if (step === '0') {
+        img.dataset.fallbackStep = '1';
+        img.src = getFallbackSprite(id);
+      } else if (step === '1') {
+        img.dataset.fallbackStep = '2';
+        img.src = OFFLINE_PLACEHOLDER_IMG;
+      }
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-400/40',
+        info: 'bg-slate-800 text-white border-slate-600',
+        error: 'bg-rose-600 text-white border-rose-400/40'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      if (!dot || !label) return;
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        state === 'saved' ? 'bg-emerald-400' :
+        state === 'saving' ? 'bg-amber-400 animate-pulse' :
+        state === 'offline' ? 'bg-amber-400' :
+        'bg-rose-500'
+      );
+    }
+
+    // =========================================================================
+    // 4. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
+    // =========================================================================
+    function updateOnlineStatusUI() {
+      if (!navigator.onLine) {
+        setSyncStatus('offline', 'Sin internet • Local');
+      } else if (currentUser && collectionDocRef) {
+        setSyncStatus('saved', 'Sincronizado');
+        scheduleSaveToCloud();
+      } else {
+        setSyncStatus('saved', 'Guardado local');
+      }
+    }
+
+    function initPWA() {
+      const installBtn = document.getElementById('pwa-install-btn');
+      const statusText = document.getElementById('pwa-status-text');
+      const statusPill = document.getElementById('pwa-status-pill');
+
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const isSecureContextForSW =
+        location.protocol === 'https:' ||
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1';
+
+      if (isStandalone) {
+        statusPill.textContent = 'App Instalada';
+        statusPill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0';
+      } else if (isIOS) {
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+      }
+
+      // Capturar prompt de instalación en Chrome / Edge / Android
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (!isStandalone) {
+          installBtn.classList.remove('hidden');
+          installBtn.classList.add('flex');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+        statusPill.textContent = 'App Instalada';
+        statusPill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0';
+        showToast('¡PokéTracker instalado en tu dispositivo!', 'success');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          }
+        } else if (isIOS) {
+          document.getElementById('ios-install-modal').classList.remove('hidden');
+        }
+      });
+
+      const closeIosModal = () => document.getElementById('ios-install-modal').classList.add('hidden');
+      document.getElementById('close-ios-modal-btn').addEventListener('click', closeIosModal);
+      document.getElementById('ios-modal-ok-btn').addEventListener('click', closeIosModal);
+
+      // Registrar Service Worker
+      const registerSW = () => {
+        if (!('serviceWorker' in navigator)) {
+          statusText.textContent = 'Tu navegador no soporta Service Workers.';
+          return;
+        }
+        if (!isSecureContextForSW) {
+          statusText.textContent = 'Abre desde HTTPS o localhost para activar la instalación PWA y el modo offline.';
+          return;
+        }
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => {
+            statusText.textContent = 'Modo Offline activo: puedes abrir la app sin conexión.';
+            if (!isStandalone) {
+              statusPill.textContent = 'Offline Listo';
+              statusPill.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold shrink-0';
+            }
+          })
+          .catch((err) => {
+            console.warn('Error registrando Service Worker:', err);
+            statusText.textContent = 'No se pudo activar el Service Worker (verifica que sw.js esté junto a index.html).';
+          });
+      };
+
+      if (document.readyState === 'complete') registerSW();
+      else window.addEventListener('load', registerSW);
+
+      // Detectar cambios de conexión
+      window.addEventListener('online', () => {
+        updateOnlineStatusUI();
+        showToast('Conexión restaurada', 'success');
+      });
+      window.addEventListener('offline', () => {
+        updateOnlineStatusUI();
+        showToast('Modo sin conexión: tus cambios siguen guardándose localmente', 'info');
+      });
+
+      updateOnlineStatusUI();
+    }
+
+    // =========================================================================
+    // 5. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
+    // =========================================================================
+    function sanitizeCollectionData(data) {
+      const arr = Array.isArray(data?.owned) ? data.owned : [];
+      const cleanOwned = new Set(
+        arr
+          .map(n => Number(n))
+          .filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_POKEMON)
+      );
+      const cleanNotes = (data?.notes && typeof data.notes === 'object' && !Array.isArray(data.notes))
+        ? { ...data.notes }
+        : {};
+      return { cleanOwned, cleanNotes };
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const rawCollection = localStorage.getItem(COLLECTION_STORAGE_KEY);
+        if (rawCollection) {
+          const parsed = JSON.parse(rawCollection);
+          const { cleanOwned, cleanNotes } = sanitizeCollectionData(parsed);
+          ownedSet = cleanOwned;
+          notesMap = cleanNotes;
+        }
+      } catch (err) {
+        console.error('Error leyendo colección desde localStorage:', err);
+      }
+
+      try {
+        const rawUI = localStorage.getItem(UI_STATE_STORAGE_KEY);
+        if (rawUI) {
+          const ui = JSON.parse(rawUI);
+          const validTabs = ['verifier', 'binder', 'pokedex', 'stats'];
+          if (validTabs.includes(ui.activeTab)) activeTab = ui.activeTab;
+          if (ui.binderMode === 'sheet' || ui.binderMode === 'spread') binderMode = ui.binderMode;
+          if (Number.isInteger(ui.currentSheet) && ui.currentSheet >= 1 && ui.currentSheet <= TOTAL_SHEETS) {
+            currentSheet = ui.currentSheet;
+          }
+          if (Number.isInteger(ui.currentSpread) && ui.currentSpread >= 1 && ui.currentSpread <= TOTAL_SHEETS + 1) {
+            currentSpread = ui.currentSpread;
+          }
+          if (Number.isInteger(ui.selectedVerifierId) && ui.selectedVerifierId >= 1 && ui.selectedVerifierId <= TOTAL_POKEMON) {
+            selectedVerifierId = ui.selectedVerifierId;
+          }
+          if (Number.isInteger(ui.pokedexPage) && ui.pokedexPage >= 1) {
+            pokedexPage = ui.pokedexPage;
+          }
+        }
+      } catch (err) {
+        console.error('Error leyendo estado de interfaz desde localStorage:', err);
+      }
+    }
+
+    function saveToLocalStorage(silentBadge = false) {
+      try {
+        const payload = {
+          version: 1,
+          owned: Array.from(ownedSet).sort((a, b) => a - b),
+          notes: notesMap,
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(payload));
+        if (!silentBadge) {
+          if (!navigator.onLine) {
+            setSyncStatus('offline', 'Sin internet • Local');
+          } else if (!currentUser || !collectionDocRef) {
+            setSyncStatus('saved', 'Guardado local');
+          }
+        }
+        return true;
+      } catch (err) {
+        console.error('Error guardando colección en localStorage:', err);
+        setSyncStatus('error', 'Sin almacenamiento');
+        showToast('No se pudo guardar en el navegador. Usa "Exportar JSON" como respaldo.', 'error');
+        return false;
+      }
+    }
+
+    function saveUIState() {
+      try {
+        localStorage.setItem(UI_STATE_STORAGE_KEY, JSON.stringify({
+          activeTab,
+          binderMode,
+          currentSheet,
+          currentSpread,
+          selectedVerifierId,
+          pokedexPage
+        }));
+      } catch (err) {
+        // Ignorar errores de cuota
+      }
+    }
+
+    function persistCollection() {
+      saveToLocalStorage();
+      scheduleSaveToCloud();
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateOnlineStatusUI();
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'poketracker-1025';
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          updateOnlineStatusUI();
+          return;
+        }
+
+        collectionDocRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'collection', 'main');
+
+        onSnapshot(collectionDocRef, (snap) => {
+          if (snap.exists()) {
+            const { cleanOwned, cleanNotes } = sanitizeCollectionData(snap.data());
+            ownedSet = cleanOwned;
+            notesMap = cleanNotes;
+            saveToLocalStorage(true);
+            refreshAllViews();
+          } else if (ownedSet.size > 0 || Object.keys(notesMap).length > 0) {
+            scheduleSaveToCloud();
+          }
+          updateOnlineStatusUI();
+        }, (err) => {
+          console.error('Error Firestore onSnapshot:', err);
+          updateOnlineStatusUI();
+        });
+      } catch (err) {
+        console.error('Error inicializando Firebase:', err);
+        updateOnlineStatusUI();
+      }
+    }
+
+    function scheduleSaveToCloud() {
+      if (!currentUser || !collectionDocRef || !navigator.onLine) return;
+      setSyncStatus('saving', 'Guardando...');
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(async () => {
+        try {
+          if (!currentUser || !collectionDocRef || !navigator.onLine) return;
+          const ownedArray = Array.from(ownedSet).sort((a, b) => a - b);
+          await setDoc(collectionDocRef, {
+            owned: ownedArray,
+            notes: notesMap,
+            updatedAt: new Date().toISOString()
+          });
+          setSyncStatus('saved', 'Sincronizado');
+        } catch (err) {
+          console.error('Error guardando en Firestore:', err);
+          updateOnlineStatusUI();
+        }
+      }, 350);
+    }
+
+    function toggleOwned(id, silent = false) {
+      if (ownedSet.has(id)) {
+        ownedSet.delete(id);
+        if (!silent) showToast(`Quitado: ${formatId(id)} ${pokemonList[id - 1]?.displayName || ''}`, 'info');
+      } else {
+        ownedSet.add(id);
+        if (!silent) showToast(`¡Agregado! ${formatId(id)} ${pokemonList[id - 1]?.displayName || ''}`, 'success');
+      }
+      refreshAllViews();
+      persistCollection();
+    }
+
+    function saveNote(id, text) {
+      const trimmed = text.trim();
+      if (trimmed) {
+        notesMap[String(id)] = trimmed;
+      } else {
+        delete notesMap[String(id)];
+      }
+      persistCollection();
+      refreshAllViews();
+      showToast('Nota guardada', 'success');
+    }
+
+    // =========================================================================
+    // 6. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE EN LOCALSTORAGE)
+    // =========================================================================
+    async function loadPokemonData() {
+      const loadingSubtext = document.getElementById('loading-subtext');
+      const retryBtn = document.getElementById('retry-load-btn');
+
+      retryBtn.classList.add('hidden');
+      loadingSubtext.textContent = 'Consultando la PokéAPI oficial y preparando tu carpeta de 57 hojas...';
+
+      try {
+        const cached = localStorage.getItem(POKEDEX_CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length === TOTAL_POKEMON) {
+            pokemonList = parsed;
+            finishInitialLoad();
+            return;
+          }
+        }
+      } catch (e) {
+        // Continuar hacia fetch
+      }
+
+      try {
+        const res = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1025');
+        if (!res.ok) throw new Error('Error HTTP ' + res.status);
+        const data = await res.json();
+
+        pokemonList = data.results.map((item, idx) => {
+          const id = idx + 1;
+          return {
+            id,
+            name: item.name,
+            displayName: formatPokemonName(item.name),
+            gen: getGeneration(id).id
+          };
+        });
+
+        try {
+          localStorage.setItem(POKEDEX_CACHE_KEY, JSON.stringify(pokemonList));
+        } catch (e) {
+          // Ignorar cuota
+        }
+
+        finishInitialLoad();
+      } catch (err) {
+        console.error('Error cargando PokéAPI:', err);
+        loadingSubtext.textContent = 'Se necesita conexión a internet la primera vez para descargar los nombres de los 1,025 Pokémon. Luego funcionará sin conexión.';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
+    function finishInitialLoad() {
+      document.getElementById('loading-screen').classList.add('hidden');
+      document.getElementById('app-content').classList.remove('hidden');
+      populateStaticControls();
+      syncBinderModeButtons();
+      switchTab(activeTab, false);
+      if (selectedVerifierId) {
+        const p = pokemonList[selectedVerifierId - 1];
+        if (p) {
+          const verifierInput = document.getElementById('verifier-input');
+          verifierInput.value = `${formatId(p.id)} ${p.displayName}`;
+          document.getElementById('verifier-clear-btn').classList.remove('hidden');
+          renderVerifierCard(selectedVerifierId, false);
+        }
+      }
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 7. CONTROLES ESTÁTICOS
+    // =========================================================================
+    function populateStaticControls() {
+      updateBinderSelectOptions();
+
+      const genJumps = document.getElementById('binder-gen-jumps');
+      genJumps.innerHTML = GENERATIONS.map(g => {
+        const startSheet = Math.ceil(g.start / 18);
+        return `<button class="binder-gen-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-600 text-xs font-semibold text-slate-200 transition shrink-0" data-sheet="${startSheet}" title="${g.region} (#${g.start}-#${g.end})">G${g.id}</button>`;
+      }).join('');
+
+      genJumps.querySelectorAll('.binder-gen-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jumpToBinderSheet(parseInt(btn.dataset.sheet, 10));
+        });
+      });
+
+      const genFilter = document.getElementById('pokedex-gen-filter');
+      const exportGenFilter = document.getElementById('export-gen-filter');
+      if (genFilter.options.length <= 1) {
+        GENERATIONS.forEach(g => {
+          const label = `${g.name}: ${g.region} (#${g.start}-#${g.end})`;
+          const opt1 = document.createElement('option');
+          opt1.value = String(g.id);
+          opt1.textContent = label;
+          genFilter.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = String(g.id);
+          opt2.textContent = label;
+          exportGenFilter.appendChild(opt2);
+        });
+      }
+    }
+
+    function syncBinderModeButtons() {
+      const sheetBtn = document.getElementById('mode-sheet-btn');
+      const spreadBtn = document.getElementById('mode-spread-btn');
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-red-600 text-white transition';
+      const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
+      sheetBtn.className = binderMode === 'sheet' ? activeCls : inactiveCls;
+      spreadBtn.className = binderMode === 'spread' ? activeCls : inactiveCls;
+    }
+
+    function updateBinderSelectOptions() {
+      const sel = document.getElementById('binder-sheet-select');
+      sel.innerHTML = '';
+      if (binderMode === 'sheet') {
+        for (let s = 1; s <= TOTAL_SHEETS; s++) {
+          const startId = (s - 1) * 18 + 1;
+          const endId = Math.min(s * 18, TOTAL_POKEMON);
+          const opt = document.createElement('option');
+          opt.value = String(s);
+          opt.textContent = `Hoja ${s} (#${startId} - #${endId})`;
+          sel.appendChild(opt);
+        }
+        sel.value = String(currentSheet);
+      } else {
+        for (let sp = 1; sp <= TOTAL_SHEETS + 1; sp++) {
+          const opt = document.createElement('option');
+          opt.value = String(sp);
+          if (sp === 1) opt.textContent = `Vista 1: Hoja 1 (Frente)`;
+          else if (sp === TOTAL_SHEETS + 1) opt.textContent = `Vista 58: Hoja 57 (Reverso)`;
+          else opt.textContent = `Vista ${sp}: H.${sp - 1} Rev + H.${sp} Fre`;
+          sel.appendChild(opt);
+        }
+        sel.value = String(currentSpread);
+      }
+    }
+
+    function jumpToBinderSheet(sheetNum) {
+      currentSheet = Math.max(1, Math.min(TOTAL_SHEETS, sheetNum));
+      currentSpread = currentSheet;
+      switchTab('binder');
+      updateBinderSelectOptions();
+      renderBinder();
+      saveUIState();
+    }
+
+    // =========================================================================
+    // 8. ACTUALIZACIÓN GENERAL
+    // =========================================================================
+    function refreshAllViews() {
+      updateHeaderProgress();
+      if (pokemonList.length === 0) return;
+      if (selectedVerifierId) renderVerifierCard(selectedVerifierId, false);
+      if (activeTab === 'binder') renderBinder();
+      if (activeTab === 'pokedex') renderPokedex();
+      if (activeTab === 'stats') renderStats();
+    }
+
+    function updateHeaderProgress() {
+      const count = ownedSet.size;
+      const pct = ((count / TOTAL_POKEMON) * 100).toFixed(1);
+      document.getElementById('header-progress-text').textContent = `${count} / ${TOTAL_POKEMON} (${pct}%)`;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // 9. PESTAÑA 1: VERIFICADOR (+ COMPARTIR INDIVIDUAL POR WHATSAPP)
+    // =========================================================================
+    function shareSingleOnWhatsApp(id) {
+      const p = pokemonList[id - 1];
+      if (!p) return;
+      const isOwned = ownedSet.has(id);
+      const loc = getBinderLocation(id);
+      const gen = getGeneration(id);
+      const text = isOwned
+        ? `✅ ¡Ya tengo a *${formatId(id)} ${p.displayName}* (${gen.region}) en mi carpeta PokéTracker 1025! (Hoja ${loc.sheet} • ${loc.side} • Espacio ${loc.pocket})`
+        : `🔍 Busco carta de *${formatId(id)} ${p.displayName}* (${gen.name} - ${gen.region}) para mi carpeta PokéTracker 1025. ¿Alguien la tiene disponible?`;
+
+      openWhatsAppWithText(text);
+    }
+
+    function renderVerifierCard(id, shouldSaveState = true) {
+      const p = pokemonList[id - 1];
+      if (!p) return;
+      selectedVerifierId = id;
+      if (shouldSaveState) saveUIState();
+
+      const isOwned = ownedSet.has(id);
+      const loc = getBinderLocation(id);
+      const gen = getGeneration(id);
+      const note = notesMap[String(id)] || '';
+
+      document.getElementById('verifier-empty').classList.add('hidden');
+      const container = document.getElementById('verifier-result');
+      container.classList.remove('hidden');
+
+      let miniGridHtml = '';
+      for (let i = 1; i <= 9; i++) {
+        const isTarget = i === loc.pocket;
+        miniGridHtml += `
+          <div class="aspect-square rounded-lg flex items-center justify-center text-xs font-bold transition ${
+            isTarget
+              ? (isOwned ? 'bg-emerald-500 text-slate-950 ring-2 ring-emerald-300 shadow-lg scale-105' : 'bg-red-500 text-white ring-2 ring-red-300 shadow-lg scale-105')
+              : 'bg-slate-950 border border-slate-800 text-slate-600'
+          }">
+            ${i}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="rounded-2xl border-2 overflow-hidden shadow-2xl transition-all ${
+          isOwned
+            ? 'bg-gradient-to-br from-emerald-950/60 via-slate-900 to-slate-950 border-emerald-500/70'
+            : 'bg-gradient-to-br from-rose-950/50 via-slate-900 to-slate-950 border-rose-500/60'
+        }">
+          <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 ${
+            isOwned ? 'bg-emerald-500/20 border-b border-emerald-500/30' : 'bg-rose-500/20 border-b border-rose-500/30'
+          }">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${isOwned ? '✅' : '❌'}</span>
+              <span class="text-sm sm:text-base font-black tracking-wide uppercase ${isOwned ? 'text-emerald-300' : 'text-rose-300'}">
+                ${isOwned ? '¡YA LO TIENES EN TU CARPETA!' : 'TE FALTA EN LA CARPETA'}
+              </span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950/70 text-xs font-bold text-slate-300">
+              ${gen.name} • ${gen.region}
+            </span>
+          </div>
+
+          <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-4 flex flex-col items-center justify-center bg-slate-950/60 rounded-2xl p-4 border border-slate-800">
+              <img
+                src="${getOfficialArtwork(id)}"
+                onerror="window.handlePokemonImgError(this, ${id})"
+                alt="${p.displayName}"
+                class="w-40 h-40 sm:w-48 sm:h-48 object-contain drop-shadow-2xl ${isOwned ? '' : 'opacity-80'}"
+              />
+              <span class="mt-2 text-xs font-bold text-slate-400">${formatId(id)}</span>
+              <h2 class="text-2xl font-black text-white text-center">${p.displayName}</h2>
+            </div>
+
+            <div class="md:col-span-5 space-y-4">
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ubicación exacta en carpeta</p>
+                <p class="text-lg font-extrabold text-white">
+                  Hoja ${loc.sheet} • ${loc.side} • Espacio ${loc.pocket}
+                </p>
+                <p class="text-xs text-slate-300">
+                  Fila ${loc.row}, Columna ${loc.col} &nbsp;|&nbsp; Página correlativa ${loc.page} de 114
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button id="verifier-toggle-btn" class="flex-1 px-4 py-3 rounded-xl font-bold text-sm transition shadow-lg ${
+                  isOwned
+                    ? 'bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/50 text-rose-200'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                }">
+                  ${isOwned ? 'Quitar de mi colección' : '✓ Marcar como obtenido'}
+                </button>
+                <button id="verifier-goto-sheet-btn" class="px-3.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+                  📖 Hoja ${loc.sheet}
+                </button>
+                <button id="verifier-wa-btn" class="px-3.5 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-semibold text-sm transition" title="Compartir por WhatsApp">
+                  💬 WhatsApp
+                </button>
+              </div>
+
+              <div class="pt-1">
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5">Nota de la carta (edición, set, holo, idioma...)</label>
+                <div class="flex gap-2">
+                  <input
+                    id="verifier-note-input"
+                    type="text"
+                    value="${note.replace(/"/g, '&quot;')}"
+                    placeholder="Ej: 151 Reverse Holo / Español"
+                    class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none"
+                  />
+                  <button id="verifier-save-note-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition">
+                    Guardar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="md:col-span-3 flex flex-col items-center">
+              <p class="text-xs font-semibold text-slate-400 mb-2">Posición en ${loc.side} (3×3)</p>
+              <div class="grid grid-cols-3 gap-2 w-36 sm:w-40 p-2.5 rounded-xl bg-slate-900 border border-slate-700">
+                ${miniGridHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('verifier-toggle-btn').addEventListener('click', () => toggleOwned(id));
+      document.getElementById('verifier-goto-sheet-btn').addEventListener('click', () => jumpToBinderSheet(loc.sheet));
+      document.getElementById('verifier-wa-btn').addEventListener('click', () => shareSingleOnWhatsApp(id));
+      const noteInput = document.getElementById('verifier-note-input');
+      document.getElementById('verifier-save-note-btn').addEventListener('click', () => saveNote(id, noteInput.value));
+      noteInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveNote(id, noteInput.value);
+      });
+    }
+
+    // =========================================================================
+    // 10. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
+    // =========================================================================
+    function renderBinderSideCard(sheetNum, sideName) {
+      const isFront = sideName === 'Frente';
+      const startId = (sheetNum - 1) * 18 + (isFront ? 1 : 10);
+      const pageNum = (sheetNum - 1) * 2 + (isFront ? 1 : 2);
+
+      let sideOwned = 0;
+      let sideTotal = 0;
+      let pocketsHtml = '';
+
+      for (let i = 0; i < 9; i++) {
+        const id = startId + i;
+        const pocketNum = i + 1;
+
+        if (id === 1026) {
+          pocketsHtml += `
+            <div class="rounded-xl p-2 flex flex-col items-center justify-center text-center min-h-[118px] sm:min-h-[135px] bg-slate-950/60 border border-dashed border-amber-500/40">
+              <span class="text-[10px] font-bold text-amber-400/80 mb-1">Espacio 9</span>
+              <span class="text-lg">✨</span>
+              <span class="text-[11px] font-bold text-amber-300 mt-1">Espacio libre / Extra</span>
+              <span class="text-[10px] text-slate-500">#1026</span>
+            </div>
+          `;
+          continue;
+        }
+
+        const p = pokemonList[id - 1];
+        if (!p) continue;
+        sideTotal++;
+        const isOwned = ownedSet.has(id);
+        if (isOwned) sideOwned++;
+        const hasNote = Boolean(notesMap[String(id)]);
+
+        pocketsHtml += `
+          <button
+            class="binder-pocket-btn relative rounded-xl p-2 flex flex-col items-center justify-between text-center min-h-[118px] sm:min-h-[135px] transition-all cursor-pointer select-none ${
+              isOwned ? 'pocket-owned' : 'pocket-missing hover:border-slate-500'
+            }"
+            data-id="${id}"
+            title="Hoja ${sheetNum} • ${sideName} • Espacio ${pocketNum}"
+          >
+            <div class="w-full flex items-center justify-between text-[10px] font-bold">
+              <span class="px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-400">${pocketNum}</span>
+              <span class="${isOwned ? 'text-emerald-400' : 'text-slate-500'}">${formatId(id)}</span>
+            </div>
+
+            <img
+              src="${getOfficialArtwork(id)}"
+              onerror="window.handlePokemonImgError(this, ${id})"
+              loading="lazy"
+              alt="${p.displayName}"
+              class="w-14 h-14 sm:w-16 sm:h-16 object-contain my-1"
+            />
+
+            <div class="w-full truncate text-[11px] font-bold ${isOwned ? 'text-white' : 'text-slate-400'}">
+              ${p.displayName}
+            </div>
+
+            ${isOwned ? `<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✓</span>` : ''}
+            ${hasNote ? `<span class="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400" title="Tiene nota"></span>` : ''}
+          </button>
+        `;
+      }
+
+      return `
+        <div class="binder-page rounded-2xl p-3.5 sm:p-4 border border-slate-800/90">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">Hoja ${sheetNum} — <span class="${isFront ? 'text-red-400' : 'text-sky-400'}">${sideName}</span></h3>
+              <p class="text-[11px] text-slate-400">Página correlativa ${pageNum} de 114</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-bold ${sideOwned === sideTotal ? 'text-emerald-400' : 'text-slate-300'}">
+              ${sideOwned} / ${sideTotal}
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
+            ${pocketsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBinder() {
+      const container = document.getElementById('binder-grid-container');
+      const badge = document.getElementById('binder-info-badge');
+      const prevBtn = document.getElementById('binder-prev-btn');
+      const nextBtn = document.getElementById('binder-next-btn');
+
+      if (binderMode === 'sheet') {
+        const startId = (currentSheet - 1) * 18 + 1;
+        const endId = Math.min(currentSheet * 18, TOTAL_POKEMON);
+        let sheetOwned = 0;
+        const sheetTotal = endId - startId + 1;
+        for (let i = startId; i <= endId; i++) {
+          if (ownedSet.has(i)) sheetOwned++;
+        }
+        badge.textContent = `Hoja ${currentSheet}: ${sheetOwned} / ${sheetTotal}`;
+        prevBtn.disabled = currentSheet <= 1;
+        nextBtn.disabled = currentSheet >= TOTAL_SHEETS;
+
+        container.innerHTML =
+          renderBinderSideCard(currentSheet, 'Frente') +
+          renderBinderSideCard(currentSheet, 'Reverso');
+      } else {
+        prevBtn.disabled = currentSpread <= 1;
+        nextBtn.disabled = currentSpread >= TOTAL_SHEETS + 1;
+
+        if (currentSpread === 1) {
+          badge.textContent = 'Portada interior • Hoja 1 Frente';
+          container.innerHTML = `
+            <div class="hidden lg:flex rounded-2xl border border-slate-800 bg-slate-950/60 items-center justify-center p-8 text-center">
+              <div>
+                <p class="text-3xl mb-2">📕</p>
+                <p class="text-sm font-bold text-slate-300">Tapa Izquierda de la Carpeta</p>
+                <p class="text-xs text-slate-500 mt-1">Al pasar la página verás Hoja 1 Reverso junto a Hoja 2 Frente.</p>
+              </div>
+            </div>
+            ${renderBinderSideCard(1, 'Frente')}
+          `;
+        } else if (currentSpread === TOTAL_SHEETS + 1) {
+          badge.textContent = 'Contraportada • Hoja 57 Reverso';
+          container.innerHTML = `
+            ${renderBinderSideCard(TOTAL_SHEETS, 'Reverso')}
+            <div class="hidden lg:flex rounded-2xl border border-slate-800 bg-slate-950/60 items-center justify-center p-8 text-center">
+              <div>
+                <p class="text-3xl mb-2">🏁</p>
+                <p class="text-sm font-bold text-slate-300">Tapa Derecha de la Carpeta</p>
+                <p class="text-xs text-slate-500 mt-1">Fin de los 1,025 Pokémon + 1 espacio libre.</p>
+              </div>
+            </div>
+          `;
+        } else {
+          const leftSheet = currentSpread - 1;
+          const rightSheet = currentSpread;
+          badge.textContent = `Hoja ${leftSheet} (Rev) + Hoja ${rightSheet} (Fre)`;
+          container.innerHTML =
+            renderBinderSideCard(leftSheet, 'Reverso') +
+            renderBinderSideCard(rightSheet, 'Frente');
+        }
+      }
+
+      container.querySelectorAll('.binder-pocket-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          toggleOwned(parseInt(btn.dataset.id, 10));
+        });
+      });
+    }
+
+    // =========================================================================
+    // 11. PESTAÑA 3: POKÉDEX COMPLETA
+    // =========================================================================
+    function getFilteredPokedex() {
+      const q = document.getElementById('pokedex-search').value.trim().toLowerCase();
+      const status = document.getElementById('pokedex-status-filter').value;
+      const gen = document.getElementById('pokedex-gen-filter').value;
+
+      return pokemonList.filter(p => {
+        if (status === 'owned' && !ownedSet.has(p.id)) return false;
+        if (status === 'missing' && ownedSet.has(p.id)) return false;
+        if (gen !== 'all' && p.gen !== parseInt(gen, 10)) return false;
+        if (q) {
+          const cleanQ = q.replace('#', '');
+          const matchId = String(p.id).includes(cleanQ) || formatId(p.id).includes(q);
+          const matchName = p.name.includes(q) || p.displayName.toLowerCase().includes(q);
+          if (!matchId && !matchName) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderPokedex() {
+      const filtered = getFilteredPokedex();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / POKEDEX_PER_PAGE));
+      if (pokedexPage > totalPages) pokedexPage = totalPages;
+
+      const start = (pokedexPage - 1) * POKEDEX_PER_PAGE;
+      const pageItems = filtered.slice(start, start + POKEDEX_PER_PAGE);
+
+      document.getElementById('pokedex-count-label').textContent = `Mostrando ${filtered.length} Pokémon`;
+      document.getElementById('pokedex-page-indicator').textContent = `Página ${pokedexPage} / ${totalPages}`;
+      document.getElementById('pokedex-prev-page').disabled = pokedexPage <= 1;
+      document.getElementById('pokedex-next-page').disabled = pokedexPage >= totalPages;
+
+      const grid = document.getElementById('pokedex-grid');
+      if (pageItems.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">No se encontraron Pokémon con los filtros seleccionados.</div>`;
+        return;
+      }
+
+      grid.innerHTML = pageItems.map(p => {
+        const isOwned = ownedSet.has(p.id);
+        const loc = getBinderLocation(p.id);
+        return `
+          <button
+            class="pokedex-card-btn relative rounded-xl p-3 flex flex-col items-center text-center transition-all cursor-pointer ${
+              isOwned ? 'pocket-owned' : 'pocket-missing hover:border-slate-500'
+            }"
+            data-id="${p.id}"
+          >
+            <div class="w-full flex items-center justify-between text-[10px] font-bold">
+              <span class="${isOwned ? 'text-emerald-400' : 'text-slate-500'}">${formatId(p.id)}</span>
+              <span class="text-slate-500">H${loc.sheet}</span>
+            </div>
+            <img
+              src="${getOfficialArtwork(p.id)}"
+              onerror="window.handlePokemonImgError(this, ${p.id})"
+              loading="lazy"
+              alt="${p.displayName}"
+              class="w-16 h-16 sm:w-20 sm:h-20 object-contain my-1.5"
+            />
+            <span class="w-full truncate text-xs font-bold ${isOwned ? 'text-white' : 'text-slate-400'}">${p.displayName}</span>
+            <span class="text-[10px] text-slate-500 mt-0.5">${loc.side} • Esp. ${loc.pocket}</span>
+            ${isOwned ? `<span class="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.pokedex-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => toggleOwned(parseInt(btn.dataset.id, 10)));
+      });
+    }
+
+    function applyBulkNumbers(mode) {
+      const raw = document.getElementById('bulk-input').value.trim();
+      if (!raw) {
+        showToast('Ingresa al menos un número o rango', 'error');
+        return;
+      }
+      const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+      const ids = new Set();
+
+      for (const token of tokens) {
+        if (token.includes('-')) {
+          const [aStr, bStr] = token.split('-');
+          const a = parseInt(aStr, 10);
+          const b = parseInt(bStr, 10);
+          if (!isNaN(a) && !isNaN(b)) {
+            const min = Math.max(1, Math.min(a, b));
+            const max = Math.min(TOTAL_POKEMON, Math.max(a, b));
+            for (let n = min; n <= max; n++) ids.add(n);
+          }
+        } else {
+          const n = parseInt(token, 10);
+          if (!isNaN(n) && n >= 1 && n <= TOTAL_POKEMON) ids.add(n);
+        }
+      }
+
+      if (ids.size === 0) {
+        showToast('No se reconocieron números válidos (1 a 1025)', 'error');
+        return;
+      }
+
+      ids.forEach(id => {
+        if (mode === 'add') ownedSet.add(id);
+        else ownedSet.delete(id);
+      });
+
+      refreshAllViews();
+      persistCollection();
+      document.getElementById('bulk-modal').classList.add('hidden');
+      document.getElementById('bulk-input').value = '';
+      showToast(
+        mode === 'add'
+          ? `¡Se marcaron ${ids.size} Pokémon como obtenidos!`
+          : `Se quitaron ${ids.size} Pokémon de la carpeta`,
+        mode === 'add' ? 'success' : 'info'
+      );
+    }
+
+    // =========================================================================
+    // 12. PESTAÑA 4: PROGRESO, EXPORTACIÓN Y WHATSAPP
+    // =========================================================================
+    function renderStats() {
+      const owned = ownedSet.size;
+      const missing = TOTAL_POKEMON - owned;
+      const pct = ((owned / TOTAL_POKEMON) * 100).toFixed(1);
+
+      let completedSheets = 0;
+      for (let s = 1; s <= TOTAL_SHEETS; s++) {
+        const start = (s - 1) * 18 + 1;
+        const end = Math.min(s * 18, TOTAL_POKEMON);
+        let allOwned = true;
+        for (let i = start; i <= end; i++) {
+          if (!ownedSet.has(i)) { allOwned = false; break; }
+        }
+        if (allOwned) completedSheets++;
+      }
+
+      document.getElementById('stat-owned').textContent = owned.toLocaleString('es-ES');
+      document.getElementById('stat-missing').textContent = missing.toLocaleString('es-ES');
+      document.getElementById('stat-percent').textContent = `${pct}%`;
+      document.getElementById('stat-sheets').textContent = `${completedSheets} / ${TOTAL_SHEETS}`;
+
+      const genContainer = document.getElementById('stats-generations');
+      genContainer.innerHTML = GENERATIONS.map(g => {
+        const total = g.end - g.start + 1;
+        let genOwned = 0;
+        for (let i = g.start; i <= g.end; i++) {
+          if (ownedSet.has(i)) genOwned++;
+        }
+        const gPct = ((genOwned / total) * 100).toFixed(1);
+        return `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white">${g.name} <span class="text-slate-400 font-normal">(${g.region})</span></span>
+              <span class="font-bold ${genOwned === total ? 'text-emerald-400' : 'text-slate-300'}">${genOwned}/${total}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-red-500 to-emerald-500 transition-all duration-300" style="width: ${gPct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>#${g.start} - #${g.end}</span>
+              <span>${gPct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getMissingSelection() {
+      const genVal = document.getElementById('export-gen-filter').value;
+      const compact = document.getElementById('export-compact-toggle').checked;
+      let pool = pokemonList;
+      let scopeLabel = 'Pokédex Nacional (1 - 1025)';
+
+      if (genVal !== 'all') {
+        const genObj = GENERATIONS.find(g => g.id === parseInt(genVal, 10));
+        if (genObj) {
+          pool = pokemonList.filter(p => p.gen === genObj.id);
+          scopeLabel = `${genObj.name} - ${genObj.region}`;
+        }
+      }
+
+      const missing = pool.filter(p => !ownedSet.has(p.id));
+      return { missing, totalInScope: pool.length, scopeLabel, compact };
+    }
+
+    function buildMissingText(forWhatsApp = false) {
+      const { missing, totalInScope, scopeLabel, compact } = getMissingSelection();
+      if (missing.length === 0) return '';
+
+      if (forWhatsApp) {
+        const title = `📋 *PokéTracker 1025 — Faltantes (${scopeLabel})*\nMe faltan *${missing.length}* de ${totalInScope}:\n\n`;
+        const body = compact
+          ? missing.map(p => `#${p.id}`).join(', ')
+          : missing.map(p => `• ${formatId(p.id)} ${p.displayName}`).join('\n');
+        return title + body;
+      }
+
+      const header = `PokéTracker 1025 - Faltantes ${scopeLabel} (${missing.length} de ${totalInScope})\n` +
+                     `====================================================\n`;
+      const body = compact
+        ? missing.map(p => `#${p.id}`).join(', ')
+        : missing.map(p => `${formatId(p.id)} - ${p.displayName}`).join('\n');
+      return header + body;
+    }
+
+    function copyTextToClipboard(text, customSuccessMsg = 'Lista de faltantes copiada al portapapeles') {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(customSuccessMsg, 'success'))
+          .catch(() => fallbackCopyText(text, customSuccessMsg));
+      } else {
+        fallbackCopyText(text, customSuccessMsg);
+      }
+    }
+
+    function fallbackCopyText(text, customSuccessMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(customSuccessMsg, 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openWhatsAppWithText(text) {
+      if (!text) {
+        showToast('¡No te falta ningún Pokémon en esta selección!', 'success');
+        return;
+      }
+
+      const encoded = encodeURIComponent(text);
+      // WhatsApp y navegadores suelen cortar URLs muy largas (~6000 bytes codificados)
+      if (encoded.length > 6000) {
+        copyTextToClipboard(
+          text,
+          'Lista muy larga para enlace directo: se copió al portapapeles para pegarla en WhatsApp (o filtra por Generación).'
+        );
+        return;
+      }
+
+      const url = `https://wa.me/?text=${encoded}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 13. NAVEGACIÓN Y EVENTOS
+    // =========================================================================
+    function switchTab(tabName, shouldSaveState = true) {
+      activeTab = tabName;
+      if (shouldSaveState) saveUIState();
+
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? 'tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-red-600 text-white shadow-md shadow-red-600/20'
+          : 'tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800';
+      });
+
+      if (pokemonList.length === 0) return;
+      if (tabName === 'binder') renderBinder();
+      if (tabName === 'pokedex') renderPokedex();
+      if (tabName === 'stats') renderStats();
+    }
+
+    function bindEvents() {
+      window.addEventListener('storage', (e) => {
+        if (e.key === COLLECTION_STORAGE_KEY && e.newValue) {
+          try {
+            const parsed = JSON.parse(e.newValue);
+            const { cleanOwned, cleanNotes } = sanitizeCollectionData(parsed);
+            ownedSet = cleanOwned;
+            notesMap = cleanNotes;
+            refreshAllViews();
+          } catch (err) {
+            console.error('Error sincronizando pestañas:', err);
+          }
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
+
+      // Verificador
+      const verifierInput = document.getElementById('verifier-input');
+      const suggestionsBox = document.getElementById('verifier-suggestions');
+      const clearBtn = document.getElementById('verifier-clear-btn');
+
+      verifierInput.addEventListener('input', () => {
+        const q = verifierInput.value.trim().toLowerCase();
+        clearBtn.classList.toggle('hidden', !q);
+        if (!q) {
+          suggestionsBox.classList.add('hidden');
+          return;
+        }
+        const cleanQ = q.replace('#', '');
+        const matches = pokemonList.filter(p =>
+          String(p.id) === cleanQ ||
+          formatId(p.id).includes(q) ||
+          p.name.includes(q) ||
+          p.displayName.toLowerCase().includes(q)
+        ).slice(0, 12);
+
+        if (matches.length === 0) {
+          suggestionsBox.innerHTML = `<div class="p-3 text-xs text-slate-400">Sin resultados para "${verifierInput.value}"</div>`;
+        } else {
+          suggestionsBox.innerHTML = matches.map(p => {
+            const isOwned = ownedSet.has(p.id);
+            return `
+              <button class="suggestion-item w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-slate-800 text-left transition" data-id="${p.id}">
+                <div class="flex items-center gap-3">
+                  <img src="${getFallbackSprite(p.id)}" onerror="this.onerror=null;this.src='${OFFLINE_PLACEHOLDER_IMG}';" class="w-8 h-8 object-contain" alt="" />
+                  <div>
+                    <span class="text-xs font-bold text-slate-400 mr-1.5">${formatId(p.id)}</span>
+                    <span class="text-sm font-semibold text-white">${p.displayName}</span>
+                  </div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isOwned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                  ${isOwned ? 'Lo tienes' : 'Falta'}
+                </span>
+              </button>
+            `;
+          }).join('');
+        }
+        suggestionsBox.classList.remove('hidden');
+
+        suggestionsBox.querySelectorAll('.suggestion-item').forEach(item => {
+          item.addEventListener('click', () => {
+            const id = parseInt(item.dataset.id, 10);
+            verifierInput.value = `${formatId(id)} ${pokemonList[id - 1].displayName}`;
+            clearBtn.classList.remove('hidden');
+            suggestionsBox.classList.add('hidden');
+            renderVerifierCard(id);
+          });
+        });
+      });
+
+      verifierInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const first = suggestionsBox.querySelector('.suggestion-item');
+          if (first) first.click();
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        verifierInput.value = '';
+        clearBtn.classList.add('hidden');
+        suggestionsBox.classList.add('hidden');
+        selectedVerifierId = null;
+        document.getElementById('verifier-result').classList.add('hidden');
+        document.getElementById('verifier-empty').classList.remove('hidden');
+        saveUIState();
+        verifierInput.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#verifier-input') && !e.target.closest('#verifier-suggestions')) {
+          suggestionsBox.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.quick-verify').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = parseInt(btn.dataset.id, 10);
+          verifierInput.value = `${formatId(id)} ${pokemonList[id - 1].displayName}`;
+          clearBtn.classList.remove('hidden');
+          renderVerifierCard(id);
+        });
+      });
+
+      // Carpeta Física
+      document.getElementById('mode-sheet-btn').addEventListener('click', () => {
+        binderMode = 'sheet';
+        syncBinderModeButtons();
+        updateBinderSelectOptions();
+        renderBinder();
+        saveUIState();
+      });
+
+      document.getElementById('mode-spread-btn').addEventListener('click', () => {
+        binderMode = 'spread';
+        syncBinderModeButtons();
+        updateBinderSelectOptions();
+        renderBinder();
+        saveUIState();
+      });
+
+      document.getElementById('binder-prev-btn').addEventListener('click', () => {
+        if (binderMode === 'sheet' && currentSheet > 1) {
+          currentSheet--;
+          document.getElementById('binder-sheet-select').value = String(currentSheet);
+        } else if (binderMode === 'spread' && currentSpread > 1) {
+          currentSpread--;
+          document.getElementById('binder-sheet-select').value = String(currentSpread);
+        }
+        renderBinder();
+        saveUIState();
+      });
+
+      document.getElementById('binder-next-btn').addEventListener('click', () => {
+        if (binderMode === 'sheet' && currentSheet < TOTAL_SHEETS) {
+          currentSheet++;
+          document.getElementById('binder-sheet-select').value = String(currentSheet);
+        } else if (binderMode === 'spread' && currentSpread < TOTAL_SHEETS + 1) {
+          currentSpread++;
+          document.getElementById('binder-sheet-select').value = String(currentSpread);
+        }
+        renderBinder();
+        saveUIState();
+      });
+
+      document.getElementById('binder-sheet-select').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (binderMode === 'sheet') currentSheet = val;
+        else currentSpread = val;
+        renderBinder();
+        saveUIState();
+      });
+
+      // Pokédex
+      ['pokedex-search', 'pokedex-status-filter', 'pokedex-gen-filter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          pokedexPage = 1;
+          renderPokedex();
+          saveUIState();
+        });
+      });
+
+      document.getElementById('pokedex-prev-page').addEventListener('click', () => {
+        if (pokedexPage > 1) {
+          pokedexPage--;
+          renderPokedex();
+          saveUIState();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('pokedex-next-page').addEventListener('click', () => {
+        pokedexPage++;
+        renderPokedex();
+        saveUIState();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Modal Ingreso Rápido
+      document.getElementById('open-bulk-modal-btn').addEventListener('click', () => {
+        document.getElementById('bulk-modal').classList.remove('hidden');
+        document.getElementById('bulk-input').focus();
+      });
+      document.getElementById('close-bulk-modal-btn').addEventListener('click', () => {
+        document.getElementById('bulk-modal').classList.add('hidden');
+      });
+      document.getElementById('bulk-add-btn').addEventListener('click', () => applyBulkNumbers('add'));
+      document.getElementById('bulk-remove-btn').addEventListener('click', () => applyBulkNumbers('remove'));
+
+      // Exportación y WhatsApp
+      document.getElementById('whatsapp-missing-btn').addEventListener('click', () => {
+        openWhatsAppWithText(buildMissingText(true));
+      });
+
+      document.getElementById('copy-missing-btn').addEventListener('click', () => {
+        const text = buildMissingText(false);
+        if (!text) {
+          showToast('¡No te falta ningún Pokémon en esta selección!', 'success');
+          return;
+        }
+        copyTextToClipboard(text);
+      });
+
+      document.getElementById('download-missing-btn').addEventListener('click', () => {
+        const text = buildMissingText(false);
+        if (!text) {
+          showToast('¡No te falta ningún Pokémon en esta selección!', 'success');
+          return;
+        }
+        const genVal = document.getElementById('export-gen-filter').value;
+        const suffix = genVal === 'all' ? '1025' : `gen${genVal}`;
+        downloadFile(text, `pokemon-faltantes-${suffix}.txt`, 'text/plain;charset=utf-8');
+        showToast('Archivo .TXT descargado', 'success');
+      });
+
+      document.getElementById('export-json-btn').addEventListener('click', () => {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          owned: Array.from(ownedSet).sort((a, b) => a - b),
+          notes: notesMap
+        };
+        downloadFile(JSON.stringify(payload, null, 2), 'poketracker-1025-respaldo.json', 'application/json');
+        showToast('Respaldo JSON exportado', 'success');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.owned)) throw new Error('Formato inválido');
+            const { cleanOwned, cleanNotes } = sanitizeCollectionData(parsed);
+            ownedSet = cleanOwned;
+            notesMap = cleanNotes;
+            refreshAllViews();
+            persistCollection();
+            showToast(`Respaldo importado: ${ownedSet.size} Pokémon cargados`, 'success');
+          } catch (err) {
+            showToast('El archivo JSON no tiene un formato válido', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // =========================================================================
+    // 14. ARRANQUE
+    // =========================================================================
+    loadFromLocalStorage();
+    bindEvents();
+    initPWA();
+    initFirebase();
+    loadPokemonData();
+  </script>
+</body>
+</html>

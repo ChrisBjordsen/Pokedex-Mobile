@@ -1,0 +1,19 @@
+{
+  "name": "PokéTracker 1025 — Carpeta TCG",
+  "short_name": "PokéTracker",
+  "description": "Control offline de tu carpeta TCG de 57 hojas para los 1,025 Pokémon.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
