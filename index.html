@@ -6,7 +6,7 @@
   <title>PokéTracker 1025 — Colección de Carpeta TCG</title>
 
   <!-- Metadatos PWA / Móvil -->
-  <meta name="theme-color" content="#090d16" />
+  <meta id="theme-color-meta" name="theme-color" content="#090d16" />
   <meta name="description" content="Control offline de carpeta TCG para los 1,025 Pokémon en 57 hojas con escáner de cámara e historial." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,6 +14,21 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Aplicar tema guardado antes del primer pintado para evitar parpadeo -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('poketracker_1025_theme_v1');
+        var isLight = savedTheme === 'light';
+        var html = document.documentElement;
+        html.classList.toggle('dark', !isLight);
+        html.classList.toggle('light', isLight);
+        var meta = document.getElementById('theme-color-meta');
+        if (meta) meta.setAttribute('content', isLight ? '#ffffff' : '#090d16');
+      } catch (e) {}
+    })();
+  </script>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -36,11 +51,18 @@
     };
   </script>
   <style>
+    html.dark {
+      color-scheme: dark;
+    }
+    html.light {
+      color-scheme: light;
+    }
     body {
       background-color: #090d16;
       color: #f1f5f9;
       font-family: 'Inter', system-ui, sans-serif;
       overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .binder-page {
       background: linear-gradient(145deg, #111622 0%, #0a0e17 100%);
@@ -77,6 +99,137 @@
     ::-webkit-scrollbar-track { background: #0b0f19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* ===================== TEMA CLARO (BLANCO) ===================== */
+    html.light body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light ::-webkit-scrollbar-track { background: #f1f5f9; }
+    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+    html.light ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Superficies y contenedores */
+    html.light .bg-slate-950\/90 { background-color: rgba(255, 255, 255, 0.94) !important; }
+    html.light .bg-slate-950\/80 { background-color: #f8fafc !important; }
+    html.light .bg-slate-950\/70 { background-color: #f8fafc !important; }
+    html.light .bg-slate-950\/60 { background-color: #f8fafc !important; }
+    html.light .bg-slate-950 { background-color: #f8fafc !important; }
+
+    html.light .bg-slate-900\/90 { background-color: #ffffff !important; }
+    html.light .bg-slate-900\/60 { background-color: rgba(255, 255, 255, 0.92) !important; }
+    html.light .bg-slate-900\/50 { background-color: rgba(255, 255, 255, 0.85) !important; }
+    html.light .bg-slate-900 { background-color: #ffffff !important; }
+
+    html.light .bg-slate-800 { background-color: #e2e8f0 !important; }
+    html.light .hover\:bg-slate-800:hover { background-color: #e2e8f0 !important; }
+    html.light .hover\:bg-slate-700:hover { background-color: #cbd5e1 !important; }
+
+    /* Bordes y divisores */
+    html.light .border-slate-800,
+    html.light .border-slate-800\/90,
+    html.light .border-slate-800\/80,
+    html.light .border-slate-700,
+    html.light .border-slate-700\/80,
+    html.light .border-slate-700\/70,
+    html.light .border-slate-700\/60 {
+      border-color: #cbd5e1 !important;
+    }
+    html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* Tipografía */
+    html.light .text-white { color: #0f172a !important; }
+    html.light .text-slate-200 { color: #1e293b !important; }
+    html.light .text-slate-300 { color: #334155 !important; }
+    html.light .text-slate-400 { color: #475569 !important; }
+    html.light .text-slate-500 { color: #64748b !important; }
+    html.light .text-slate-600 { color: #94a3b8 !important; }
+    html.light .hover\:text-white:hover { color: #0f172a !important; }
+
+    /* Acentos con contraste AA en fondo claro */
+    html.light .text-emerald-300,
+    html.light .text-emerald-400 { color: #047857 !important; }
+    html.light .text-rose-200,
+    html.light .text-rose-300,
+    html.light .text-rose-400 { color: #be123c !important; }
+    html.light .text-amber-300,
+    html.light .text-amber-400 { color: #b45309 !important; }
+    html.light .text-sky-300,
+    html.light .text-sky-400 { color: #0369a1 !important; }
+    html.light .text-violet-300,
+    html.light .text-violet-400 { color: #6d28d9 !important; }
+    html.light .text-red-400 { color: #dc2626 !important; }
+
+    /* Conservar texto blanco en botones/badges con fondo de color sólido */
+    html.light .bg-red-600,
+    html.light .bg-red-500,
+    html.light .bg-emerald-600,
+    html.light .bg-rose-600,
+    html.light .from-red-600,
+    html.light .from-red-500,
+    html.light .hover\:bg-red-600:hover,
+    html.light .hover\:bg-red-500:hover {
+      color: #ffffff !important;
+    }
+    html.light .from-red-500 svg,
+    html.light .bg-red-600 *,
+    html.light .bg-emerald-600 *,
+    html.light .from-red-600 * {
+      color: #ffffff !important;
+    }
+
+    /* Hojas y bolsillos de carpeta en modo claro */
+    html.light .binder-page {
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    html.light .pocket-owned {
+      background: linear-gradient(160deg, #ecfdf5 0%, #ffffff 100%);
+      border: 1.5px solid #10b981;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.14);
+    }
+    html.light .pocket-missing {
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+    }
+    html.light .pocket-missing img {
+      filter: grayscale(100%) opacity(0.42);
+    }
+
+    /* Tarjetas del Verificador y Escáner Continuo en modo claro */
+    html.light .verifier-card-owned {
+      background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 55%, #f0fdf4 100%) !important;
+      border-color: #10b981 !important;
+    }
+    html.light .verifier-card-missing {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffffff 55%, #fef2f2 100%) !important;
+      border-color: #fb7185 !important;
+    }
+    html.light .continuous-card-owned {
+      background-color: #ecfdf5 !important;
+      border-color: #10b981 !important;
+    }
+    html.light .continuous-card-missing {
+      background-color: #fff1f2 !important;
+      border-color: #fb7185 !important;
+    }
+
+    /* Mantener HUD oscuro legible sobre el video de la cámara y toasts */
+    html.light .keep-dark-hud {
+      background-color: rgba(2, 6, 23, 0.86) !important;
+      border-color: rgba(71, 85, 105, 0.8) !important;
+      color: #f8fafc !important;
+    }
+    html.light .keep-dark-hud * {
+      color: #f8fafc !important;
+    }
+    html.light .toast-item.toast-info {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      border-color: #334155 !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-red-500/30 selection:text-white">
@@ -103,9 +256,9 @@
           </div>
         </div>
 
-        <!-- Progreso Global + Botón Instalar + Estado de Sincronización -->
-        <div class="flex items-center gap-2.5 sm:gap-4 flex-1 sm:flex-initial justify-end">
-          <div class="flex-1 sm:w-52 md:w-60 max-w-xs">
+        <!-- Progreso Global + Botón Tema + Botón Instalar + Estado de Sincronización -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-1 sm:flex-initial justify-end">
+          <div class="flex-1 sm:w-48 md:w-56 max-w-xs">
             <div class="flex items-center justify-between text-xs mb-1">
               <span class="font-semibold text-slate-300">Progreso</span>
               <span id="header-progress-text" class="font-bold text-emerald-400">0 / 1025 (0.0%)</span>
@@ -114,6 +267,18 @@
               <div id="header-progress-bar" class="h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
             </div>
           </div>
+
+          <!-- Botón Cambiar Tema (Claro / Oscuro) -->
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            title="Cambiar entre tema claro y oscuro"
+            aria-label="Cambiar tema claro u oscuro"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition shrink-0"
+          >
+            <span id="theme-toggle-icon">☀️</span>
+            <span id="theme-toggle-label" class="hidden md:inline">Claro</span>
+          </button>
 
           <!-- Botón Instalar PWA -->
           <button id="pwa-install-btn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 hover:bg-red-500 text-white shadow-md shadow-red-600/25 transition shrink-0">
@@ -321,7 +486,6 @@
 
     <!-- ==================== PESTAÑA 4: HISTORIAL DE ACTIVIDAD ==================== -->
     <section id="tab-history" class="tab-section hidden space-y-5">
-      <!-- Resumen rápido de actividad -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
           <p class="text-[11px] text-slate-400 font-medium">Ingresadas</p>
@@ -341,7 +505,6 @@
         </div>
       </div>
 
-      <!-- Barra de filtros y acciones -->
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -358,7 +521,6 @@
           </div>
         </div>
 
-        <!-- Filtros por tipo -->
         <div class="flex flex-wrap items-center gap-1.5" id="history-filter-pills">
           <button data-hfilter="all" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition">Todas</button>
           <button data-hfilter="added" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-950 border border-slate-800 text-slate-300 hover:bg-slate-800 transition">✅ Ingresadas</button>
@@ -378,7 +540,6 @@
         </div>
       </div>
 
-      <!-- Lista de movimientos -->
       <div id="history-list" class="space-y-2.5"></div>
     </section>
 
@@ -497,7 +658,7 @@
         <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
           <video id="scanner-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
 
-          <div id="scanner-camera-error" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
+          <div id="scanner-camera-error" class="keep-dark-hud hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center space-y-3">
             <span class="text-3xl">📸</span>
             <p id="scanner-camera-error-msg" class="text-xs sm:text-sm text-slate-300 max-w-xs">No se pudo acceder a la cámara en vivo.</p>
             <p class="text-[11px] text-slate-400">Puedes usar el botón <strong>"Foto"</strong> de abajo para escanear una foto de tu carta.</p>
@@ -505,18 +666,18 @@
 
           <div id="scanner-overlay" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5">
             <div id="scanner-guide-box" class="scanner-guide-box relative w-full max-w-[86%] h-[22%] min-h-[54px] max-h-[78px] rounded-xl border-2 border-emerald-400">
-              <span class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
+              <span class="keep-dark-hud absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/90 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold text-emerald-300">
                 Alinea aquí el NOMBRE del Pokémon
               </span>
             </div>
           </div>
 
-          <div id="scanner-live-pill" class="hidden absolute top-3 left-3 items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
+          <div id="scanner-live-pill" class="keep-dark-hud hidden absolute top-3 left-3 items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
             <span id="scanner-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span id="scanner-live-text">Auto-escaneo activo</span>
           </div>
 
-          <button id="scanner-torch-btn" class="hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
+          <button id="scanner-torch-btn" class="keep-dark-hud hidden absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-slate-200 hover:bg-slate-800 transition">
             🔦 Luz
           </button>
         </div>
@@ -624,7 +785,7 @@
   <!-- ================= TOAST DE NOTIFICACIONES ================= -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= LÓGICA PRINCIPAL + PWA + WHATSAPP + OCR + HISTORIAL ================= -->
+  <!-- ================= LÓGICA PRINCIPAL + TEMA + PWA + WHATSAPP + OCR + HISTORIAL ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -640,6 +801,7 @@
     const COLLECTION_STORAGE_KEY = 'poketracker_1025_collection_v1';
     const HISTORY_STORAGE_KEY = 'poketracker_1025_history_v1';
     const UI_STATE_STORAGE_KEY = 'poketracker_1025_ui_state_v1';
+    const THEME_STORAGE_KEY = 'poketracker_1025_theme_v1';
 
     const OFFLINE_PLACEHOLDER_IMG =
       "data:image/svg+xml;utf8," +
@@ -732,8 +894,9 @@
     let pokemonList = [];
     let ownedSet = new Set();
     let notesMap = {};
-    let historyLog = [];          // [{ uid, type, id?, ids?, source, detail?, timestamp }]
+    let historyLog = [];
 
+    let currentTheme = 'dark';    // 'dark' | 'light'
     let activeTab = 'verifier';
     let selectedVerifierId = null;
 
@@ -744,7 +907,7 @@
     let pokedexPage = 1;
     const POKEDEX_PER_PAGE = 54;
 
-    let historyFilter = 'all';    // 'all' | 'added' | 'removed' | 'searched' | 'viewed'
+    let historyFilter = 'all';
 
     // Firebase
     let db = null;
@@ -773,7 +936,45 @@
     let sessionMarkedIds = [];
 
     // =========================================================================
-    // 3. UTILIDADES DE FORMATO Y CARPETA
+    // 3. GESTIÓN DE TEMA CLARO / OSCURO
+    // =========================================================================
+    function applyTheme(theme, persist = true) {
+      currentTheme = theme === 'light' ? 'light' : 'dark';
+      const isLight = currentTheme === 'light';
+      const html = document.documentElement;
+      html.classList.toggle('light', isLight);
+      html.classList.toggle('dark', !isLight);
+
+      const meta = document.getElementById('theme-color-meta');
+      if (meta) meta.setAttribute('content', isLight ? '#ffffff' : '#090d16');
+
+      const iconEl = document.getElementById('theme-toggle-icon');
+      const labelEl = document.getElementById('theme-toggle-label');
+      const btnEl = document.getElementById('theme-toggle-btn');
+      if (iconEl && labelEl && btnEl) {
+        iconEl.textContent = isLight ? '🌙' : '☀️';
+        labelEl.textContent = isLight ? 'Oscuro' : 'Claro';
+        btnEl.title = isLight ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro';
+      }
+
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+        } catch (err) {}
+      }
+    }
+
+    function initTheme() {
+      let saved = 'dark';
+      try {
+        const stored = localStorage.getItem(THEME_STORAGE_KEY);
+        if (stored === 'light' || stored === 'dark') saved = stored;
+      } catch (err) {}
+      applyTheme(saved, false);
+    }
+
+    // =========================================================================
+    // 4. UTILIDADES DE FORMATO Y CARPETA
     // =========================================================================
     function formatId(id) {
       return '#' + String(id).padStart(4, '0');
@@ -868,10 +1069,10 @@
       const el = document.createElement('div');
       const colors = {
         success: 'bg-emerald-600 text-white border-emerald-400/40',
-        info: 'bg-slate-800 text-white border-slate-600',
+        info: 'toast-info bg-slate-800 text-white border-slate-600',
         error: 'bg-rose-600 text-white border-rose-400/40'
       };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.className = `toast-item pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
       el.textContent = message;
       container.appendChild(el);
       setTimeout(() => {
@@ -895,7 +1096,7 @@
     }
 
     // =========================================================================
-    // 4. HISTORIAL DE ACTIVIDAD (BUSCADAS, VISUALIZADAS, INGRESADAS, QUITADAS)
+    // 5. HISTORIAL DE ACTIVIDAD
     // =========================================================================
     function sanitizeHistoryArray(rawArr) {
       if (!Array.isArray(rawArr)) return [];
@@ -949,7 +1150,6 @@
     function recordHistory({ type, id = null, ids = null, source = 'App', detail = '' }) {
       const nowIso = new Date().toISOString();
 
-      // Evitar duplicados seguidos del mismo Pokémon en menos de 5 segundos para vistas/búsquedas
       if (id && (type === 'viewed' || type === 'searched') && historyLog.length > 0) {
         const latest = historyLog[0];
         const ageMs = Date.now() - new Date(latest.timestamp).getTime();
@@ -992,7 +1192,6 @@
     }
 
     function renderHistory() {
-      // Actualizar contadores
       let cAdded = 0, cRemoved = 0, cSearched = 0, cViewed = 0;
       for (const h of historyLog) {
         const weight = Array.isArray(h.ids) ? h.ids.length : 1;
@@ -1007,7 +1206,6 @@
       document.getElementById('hist-stat-searched').textContent = cSearched.toLocaleString('es-ES');
       document.getElementById('hist-stat-viewed').textContent = cViewed.toLocaleString('es-ES');
 
-      // Resaltar botón de filtro activo
       document.querySelectorAll('.hfilter-btn').forEach(btn => {
         const isActive = btn.dataset.hfilter === historyFilter;
         btn.className = isActive
@@ -1064,7 +1262,6 @@
         const meta = HISTORY_META[entry.type] || HISTORY_META.viewed;
         const timeStr = formatTimestamp(entry.timestamp);
 
-        // Movimiento agrupado (Ingreso Rápido múltiple)
         if (Array.isArray(entry.ids)) {
           const previewIds = entry.ids.slice(0, 8);
           const extraCount = entry.ids.length - previewIds.length;
@@ -1098,7 +1295,6 @@
           `;
         }
 
-        // Movimiento individual de una carta
         const p = pokemonList[entry.id - 1];
         if (!p) return '';
         const loc = getBinderLocation(entry.id);
@@ -1196,7 +1392,7 @@
     }
 
     // =========================================================================
-    // 5. ESCÁNER DE CÁMARA + MODO CONTINUO + OCR (TESSERACT.JS)
+    // 6. ESCÁNER DE CÁMARA + MODO CONTINUO + OCR (TESSERACT.JS)
     // =========================================================================
     function setScannerProgress(visible, text = '', pct = 0) {
       const wrap = document.getElementById('scanner-progress-wrap');
@@ -1346,8 +1542,8 @@
       card.classList.remove('hidden');
       card.className = `rounded-xl border-2 p-3 transition-all ${
         isOwned
-          ? 'bg-emerald-950/50 border-emerald-500/60'
-          : 'bg-rose-950/40 border-rose-500/60'
+          ? 'continuous-card-owned bg-emerald-950/50 border-emerald-500/60'
+          : 'continuous-card-missing bg-rose-950/40 border-rose-500/60'
       }`;
 
       card.innerHTML = `
@@ -1460,7 +1656,6 @@
           const canvas = captureGuideToCanvas();
           await runOcrOnCanvas(canvas, { isAutoTick: true });
         } catch (err) {
-          // Ignorar fallos momentáneos mientras enfoca
         } finally {
           if (scannerMode === 'continuous' && !continuousPaused && scannerStream) {
             scheduleNextContinuousTick(1300);
@@ -1895,7 +2090,6 @@
 
         const best = matches[0];
 
-        // ---- RAMA MODO CONTINUO ----
         if (scannerMode === 'continuous') {
           setScannerProgress(false);
           const now = Date.now();
@@ -1944,7 +2138,6 @@
           return;
         }
 
-        // ---- RAMA MODO INDIVIDUAL ----
         const verifierInput = document.getElementById('verifier-input');
         verifierInput.value = `${formatId(best.id)} ${best.pokemon.displayName}`;
         document.getElementById('verifier-clear-btn').classList.remove('hidden');
@@ -1980,7 +2173,7 @@
     }
 
     // =========================================================================
-    // 6. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
+    // 7. PWA (INSTALACIÓN + SERVICE WORKER + ESTADO OFFLINE)
     // =========================================================================
     function updateOnlineStatusUI() {
       if (!navigator.onLine) {
@@ -2089,7 +2282,7 @@
     }
 
     // =========================================================================
-    // 7. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
+    // 8. PERSISTENCIA LOCAL (localStorage) + FIREBASE FIRESTORE
     // =========================================================================
     function sanitizeCollectionData(data) {
       const arr = Array.isArray(data?.owned) ? data.owned : [];
@@ -2304,7 +2497,7 @@
     }
 
     // =========================================================================
-    // 8. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE)
+    // 9. CARGA DE LOS 1,025 POKÉMON (CON CACHÉ OFFLINE)
     // =========================================================================
     async function loadPokemonData() {
       const loadingSubtext = document.getElementById('loading-subtext');
@@ -2372,7 +2565,7 @@
     }
 
     // =========================================================================
-    // 9. CONTROLES ESTÁTICOS
+    // 10. CONTROLES ESTÁTICOS
     // =========================================================================
     function populateStaticControls() {
       updateBinderSelectOptions();
@@ -2452,7 +2645,7 @@
     }
 
     // =========================================================================
-    // 10. ACTUALIZACIÓN GENERAL
+    // 11. ACTUALIZACIÓN GENERAL
     // =========================================================================
     function refreshAllViews() {
       updateHeaderProgress();
@@ -2474,7 +2667,7 @@
     }
 
     // =========================================================================
-    // 11. PESTAÑA 1: VERIFICADOR
+    // 12. PESTAÑA 1: VERIFICADOR
     // =========================================================================
     function shareSingleOnWhatsApp(id) {
       const p = pokemonList[id - 1];
@@ -2521,8 +2714,8 @@
       container.innerHTML = `
         <div class="rounded-2xl border-2 overflow-hidden shadow-2xl transition-all ${
           isOwned
-            ? 'bg-gradient-to-br from-emerald-950/60 via-slate-900 to-slate-950 border-emerald-500/70'
-            : 'bg-gradient-to-br from-rose-950/50 via-slate-900 to-slate-950 border-rose-500/60'
+            ? 'verifier-card-owned bg-gradient-to-br from-emerald-950/60 via-slate-900 to-slate-950 border-emerald-500/70'
+            : 'verifier-card-missing bg-gradient-to-br from-rose-950/50 via-slate-900 to-slate-950 border-rose-500/60'
         }">
           <div class="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 ${
             isOwned ? 'bg-emerald-500/20 border-b border-emerald-500/30' : 'bg-rose-500/20 border-b border-rose-500/30'
@@ -2615,7 +2808,7 @@
     }
 
     // =========================================================================
-    // 12. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
+    // 13. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
     // =========================================================================
     function renderBinderSideCard(sheetNum, sideName) {
       const isFront = sideName === 'Frente';
@@ -2765,7 +2958,7 @@
     }
 
     // =========================================================================
-    // 13. PESTAÑA 3: POKÉDEX COMPLETA
+    // 14. PESTAÑA 3: POKÉDEX COMPLETA
     // =========================================================================
     function getFilteredPokedex() {
       const q = document.getElementById('pokedex-search').value.trim().toLowerCase();
@@ -2917,7 +3110,7 @@
     }
 
     // =========================================================================
-    // 14. PESTAÑA 5: PROGRESO, EXPORTACIÓN Y WHATSAPP
+    // 15. PESTAÑA 5: PROGRESO, EXPORTACIÓN Y WHATSAPP
     // =========================================================================
     function renderStats() {
       const owned = ownedSet.size;
@@ -3061,7 +3254,7 @@
     }
 
     // =========================================================================
-    // 15. NAVEGACIÓN Y EVENTOS
+    // 16. NAVEGACIÓN Y EVENTOS
     // =========================================================================
     function switchTab(tabName, shouldSaveState = true) {
       if (tabName !== 'verifier' && scannerStream) closeScannerModal();
@@ -3086,7 +3279,18 @@
     }
 
     function bindEvents() {
+      // Botón cambio de tema
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        applyTheme(nextTheme, true);
+        showToast(nextTheme === 'light' ? 'Tema claro activado' : 'Tema oscuro activado', 'info');
+      });
+
+      // Sincronización entre pestañas (colección, historial y tema)
       window.addEventListener('storage', (e) => {
+        if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+          applyTheme(e.newValue, false);
+        }
         if (e.key === COLLECTION_STORAGE_KEY && e.newValue) {
           try {
             const parsed = JSON.parse(e.newValue);
@@ -3115,7 +3319,7 @@
 
       document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
 
-      // Historial: filtros, búsqueda, exportar y limpiar
+      // Historial
       document.querySelectorAll('.hfilter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           historyFilter = btn.dataset.hfilter;
@@ -3460,8 +3664,9 @@
     }
 
     // =========================================================================
-    // 16. ARRANQUE
+    // 17. ARRANQUE
     // =========================================================================
+    initTheme();
     loadFromLocalStorage();
     bindEvents();
     initPWA();
