@@ -607,6 +607,15 @@
         <div id="stats-generations" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
+      <!-- Progreso de Sets -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-bold text-white">Progreso de Sets</h3>
+          <span id="stats-sets-summary" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="stats-sets" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
       <!-- Exportación, WhatsApp y Respaldo -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3.5">
@@ -642,14 +651,21 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-3">
             <h3 class="text-base font-bold text-white">Respaldo JSON y Modo Offline</h3>
-            <p class="text-xs text-slate-400">Tu colección, notas e historial se guardan automáticamente en este navegador. Exporta un JSON para respaldar o cambiar de equipo.</p>
+            <p class="text-xs text-slate-400">Tu colección, notas, historial y sets se guardan automáticamente en este navegador. El <strong>Respaldo completo</strong> junta todo en un solo JSON; también puedes exportar solo tus <strong>sets</strong>.</p>
             <div class="flex flex-wrap gap-2 pt-1">
               <button id="export-json-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
-                💾 Exportar JSON
+                💾 Respaldo completo (JSON)
               </button>
               <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
                 📂 Importar JSON
                 <input id="import-json-input" type="file" accept=".json" class="hidden" />
+              </label>
+              <button id="export-sets-btn" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition">
+                🗂️ Exportar sets (.json)
+              </button>
+              <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">
+                📥 Importar sets
+                <input id="import-sets-input" type="file" accept=".json" class="hidden" />
               </label>
             </div>
           </div>
@@ -3178,6 +3194,7 @@
       document.getElementById('stat-missing').textContent = missing.toLocaleString('es-ES');
       document.getElementById('stat-percent').textContent = `${pct}%`;
       document.getElementById('stat-sheets').textContent = `${completedSheets} / ${TOTAL_SHEETS}`;
+      renderSetsStats();
 
       const genContainer = document.getElementById('stats-generations');
       genContainer.innerHTML = GENERATIONS.map(g => {
@@ -3956,7 +3973,73 @@
       refreshAllViews();
     }
 
+    function renderSetsStats() {
+      const el = sEl('stats-sets');
+      const cards = setsList.reduce((t, x) => t + x.owned.length, 0);
+      const slots = setsList.reduce((t, x) => t + x.total, 0);
+      sEl('stats-sets-summary').textContent = setsList.length
+        ? `${setsList.length} set${setsList.length === 1 ? '' : 's'} • ${cards} / ${slots} cartas`
+        : '';
+      if (setsList.length === 0) {
+        el.innerHTML = `<p class="col-span-full text-xs text-slate-400">Aún no tienes sets. Créalos en la pestaña <strong>Sets</strong>.</p>`;
+        return;
+      }
+      el.innerHTML = setsList.map(x => {
+        const n = x.owned.length;
+        const pct = x.total ? ((n / x.total) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs gap-2">
+              <span class="font-bold text-white truncate">${escapeHtml(x.name)}${x.code ? ` <span class="text-slate-400 font-normal">(${escapeHtml(x.code)})</span>` : ''}</span>
+              <span class="font-bold shrink-0 ${x.total && n === x.total ? 'text-emerald-400' : 'text-slate-300'}">${n}/${x.total}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-red-500 to-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>${x.total ? `Faltan ${x.total - n}` : 'Sin total definido'}</span>
+              <span>${pct}%</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function exportSetsJson() {
+      if (setsList.length === 0) { showToast('Aún no tienes sets para exportar', 'info'); return; }
+      const payload = { type: 'poketracker-sets', version: 1, exportedAt: new Date().toISOString(), sets: setsList };
+      downloadFile(JSON.stringify(payload, null, 2), 'poketracker-1025-sets.json', 'application/json');
+      showToast(`Sets exportados (${setsList.length})`, 'success');
+    }
+
+    function importSetsJson(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const incoming = sanitizeSets(Array.isArray(parsed) ? parsed : parsed && parsed.sets);
+          if (incoming.length === 0) throw new Error('Sin sets');
+          let added = 0, updated = 0;
+          incoming.forEach(inc => {
+            const i = setsList.findIndex(x => x.id === inc.id);
+            if (i >= 0) { setsList[i] = inc; updated++; } else { setsList.push(inc); added++; }
+          });
+          persistSets();
+          refreshAllViews();
+          showToast(`Sets importados: ${added} nuevo(s), ${updated} actualizado(s)`, 'success');
+        } catch (err) {
+          showToast('El archivo no contiene sets válidos', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
     function bindSetsEvents() {
+      sEl('export-sets-btn').addEventListener('click', exportSetsJson);
+      sEl('import-sets-input').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) importSetsJson(f);
+        e.target.value = '';
+      });
       sEl('set-new-btn').addEventListener('click', () => showSetForm(null));
       sEl('set-form-cancel').addEventListener('click', hideSetForm);
       sEl('set-form-save').addEventListener('click', saveSetForm);
