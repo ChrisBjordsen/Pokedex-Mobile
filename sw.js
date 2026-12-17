@@ -1,5 +1,5 @@
-const APP_CACHE = 'poketracker-1025-app-v5';
-const MEDIA_CACHE = 'poketracker-1025-media-v5';
+const APP_CACHE = 'poketracker-1025-app-v6';
+const MEDIA_CACHE = 'poketracker-1025-media-v6';
 
 const APP_SHELL = [
   './',
