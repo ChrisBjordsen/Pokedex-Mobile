@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PokéTracker 1025 — Colección de Carpeta TCG</title>
+  <title>Pokedex — Colección de Carpeta TCG</title>
 
   <!-- Metadatos PWA / Móvil -->
   <meta id="theme-color-meta" name="theme-color" content="#090d16" />
@@ -306,6 +306,9 @@
         <button data-tab="pokedex" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
           <span>📋</span> Pokédex e Ingreso Rápido
         </button>
+        <button data-tab="sets" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
+          <span>🗂️</span> Sets
+        </button>
         <button data-tab="history" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
           <span>🕒</span> Historial
           <span id="nav-history-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">0</span>
@@ -403,6 +406,11 @@
     <!-- ==================== PESTAÑA 2: CARPETA FÍSICA (57 HOJAS) ==================== -->
     <section id="tab-binder" class="tab-section hidden space-y-5">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs sm:text-sm font-semibold text-slate-400">Colección:</span>
+          <select id="binder-source-select" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold outline-none focus:border-red-500 max-w-full"></select>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
             <button id="mode-sheet-btn" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-red-600 text-white transition">
@@ -482,6 +490,35 @@
       </div>
 
       <div id="pokedex-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA: SETS DE CARTAS ==================== -->
+    <section id="tab-sets" class="tab-section hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">Mis Sets de Cartas</h2>
+          <p id="sets-summary" class="text-xs text-slate-400"></p>
+        </div>
+        <button id="set-new-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/20 transition">➕ Nuevo set</button>
+      </div>
+
+      <div id="set-form" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <input type="hidden" id="set-form-id" />
+        <h3 id="set-form-title" class="text-base font-bold text-white">Nuevo set</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <input id="set-form-name" type="text" maxlength="80" placeholder="Nombre del set *" class="col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none" />
+          <input id="set-form-code" type="text" maxlength="20" placeholder="Código (ej: SV3.5)" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none" />
+          <input id="set-form-year" type="text" inputmode="numeric" maxlength="4" placeholder="Año" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none" />
+          <input id="set-form-total" type="number" min="1" max="9999" placeholder="Total de cartas del set *" class="col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-red-500 text-sm text-white outline-none" />
+        </div>
+        <p class="text-[11px] text-slate-400">Las cartas se marcan después, una por una, desde <strong>Carpeta Física</strong> eligiendo este set en "Colección".</p>
+        <div class="flex justify-end gap-2">
+          <button id="set-form-cancel" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition">Cancelar</button>
+          <button id="set-form-save" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">Guardar set</button>
+        </div>
+      </div>
+
+      <div id="sets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
     <!-- ==================== PESTAÑA 4: HISTORIAL DE ACTIVIDAD ==================== -->
@@ -2323,7 +2360,7 @@
         const rawUI = localStorage.getItem(UI_STATE_STORAGE_KEY);
         if (rawUI) {
           const ui = JSON.parse(rawUI);
-          const validTabs = ['verifier', 'binder', 'pokedex', 'history', 'stats'];
+          const validTabs = ['verifier', 'binder', 'pokedex', 'sets', 'history', 'stats'];
           if (validTabs.includes(ui.activeTab)) activeTab = ui.activeTab;
           if (ui.binderMode === 'sheet' || ui.binderMode === 'spread') binderMode = ui.binderMode;
           if (Number.isInteger(ui.currentSheet) && ui.currentSheet >= 1 && ui.currentSheet <= TOTAL_SHEETS) {
@@ -2427,6 +2464,10 @@
             const { cleanOwned, cleanNotes } = sanitizeCollectionData(data);
             ownedSet = cleanOwned;
             notesMap = cleanNotes;
+            if (Array.isArray(data.sets)) {
+              setsList = sanitizeSets(data.sets);
+              saveSetsLocal();
+            }
             if (Array.isArray(data.history)) {
               historyLog = sanitizeHistoryArray(data.history);
               saveHistoryToLocalStorage();
@@ -2434,7 +2475,7 @@
             }
             saveToLocalStorage(true);
             refreshAllViews();
-          } else if (ownedSet.size > 0 || Object.keys(notesMap).length > 0 || historyLog.length > 0) {
+          } else if (ownedSet.size > 0 || Object.keys(notesMap).length > 0 || historyLog.length > 0 || setsList.length > 0) {
             scheduleSaveToCloud();
           }
           updateOnlineStatusUI();
@@ -2460,6 +2501,7 @@
             owned: ownedArray,
             notes: notesMap,
             history: historyLog.slice(0, MAX_HISTORY_ENTRIES),
+            sets: setsList,
             updatedAt: new Date().toISOString()
           });
           setSyncStatus('saved', 'Sincronizado');
@@ -2613,9 +2655,9 @@
       const sel = document.getElementById('binder-sheet-select');
       sel.innerHTML = '';
       if (binderMode === 'sheet') {
-        for (let s = 1; s <= TOTAL_SHEETS; s++) {
+        for (let s = 1; s <= binderSheets(); s++) {
           const startId = (s - 1) * 18 + 1;
-          const endId = Math.min(s * 18, TOTAL_POKEMON);
+          const endId = Math.min(s * 18, binderTotal());
           const opt = document.createElement('option');
           opt.value = String(s);
           opt.textContent = `Hoja ${s} (#${startId} - #${endId})`;
@@ -2623,11 +2665,11 @@
         }
         sel.value = String(currentSheet);
       } else {
-        for (let sp = 1; sp <= TOTAL_SHEETS + 1; sp++) {
+        for (let sp = 1; sp <= binderSheets() + 1; sp++) {
           const opt = document.createElement('option');
           opt.value = String(sp);
           if (sp === 1) opt.textContent = `Vista 1: Hoja 1 (Frente)`;
-          else if (sp === TOTAL_SHEETS + 1) opt.textContent = `Vista 58: Hoja 57 (Reverso)`;
+          else if (sp === binderSheets() + 1) opt.textContent = `Vista ${binderSheets() + 1}: Hoja ${binderSheets()} (Reverso)`;
           else opt.textContent = `Vista ${sp}: H.${sp - 1} Rev + H.${sp} Fre`;
           sel.appendChild(opt);
         }
@@ -2636,6 +2678,7 @@
     }
 
     function jumpToBinderSheet(sheetNum) {
+      binderSource = 'pokedex';
       currentSheet = Math.max(1, Math.min(TOTAL_SHEETS, sheetNum));
       currentSpread = currentSheet;
       switchTab('binder');
@@ -2656,6 +2699,7 @@
       if (activeTab === 'pokedex') renderPokedex();
       if (activeTab === 'history') renderHistory();
       if (activeTab === 'stats') renderStats();
+      if (activeTab === 'sets') renderSets();
       if (scannerMode === 'continuous' && continuousDetected) renderContinuousResultCard();
     }
 
@@ -2811,6 +2855,7 @@
     // 13. PESTAÑA 2: CARPETA FÍSICA (57 HOJAS)
     // =========================================================================
     function renderBinderSideCard(sheetNum, sideName) {
+      if (getBinderSet()) return renderSetBinderSide(sheetNum, sideName);
       const isFront = sideName === 'Frente';
       const startId = (sheetNum - 1) * 18 + (isFront ? 1 : 10);
       const pageNum = (sheetNum - 1) * 2 + (isFront ? 1 : 2);
@@ -2892,6 +2937,7 @@
     }
 
     function renderBinder() {
+      syncBinderSource();
       const container = document.getElementById('binder-grid-container');
       const badge = document.getElementById('binder-info-badge');
       const prevBtn = document.getElementById('binder-prev-btn');
@@ -2899,22 +2945,22 @@
 
       if (binderMode === 'sheet') {
         const startId = (currentSheet - 1) * 18 + 1;
-        const endId = Math.min(currentSheet * 18, TOTAL_POKEMON);
+        const endId = Math.min(currentSheet * 18, binderTotal());
         let sheetOwned = 0;
         const sheetTotal = endId - startId + 1;
         for (let i = startId; i <= endId; i++) {
-          if (ownedSet.has(i)) sheetOwned++;
+          if (binderHas(i)) sheetOwned++;
         }
         badge.textContent = `Hoja ${currentSheet}: ${sheetOwned} / ${sheetTotal}`;
         prevBtn.disabled = currentSheet <= 1;
-        nextBtn.disabled = currentSheet >= TOTAL_SHEETS;
+        nextBtn.disabled = currentSheet >= binderSheets();
 
         container.innerHTML =
           renderBinderSideCard(currentSheet, 'Frente') +
           renderBinderSideCard(currentSheet, 'Reverso');
       } else {
         prevBtn.disabled = currentSpread <= 1;
-        nextBtn.disabled = currentSpread >= TOTAL_SHEETS + 1;
+        nextBtn.disabled = currentSpread >= binderSheets() + 1;
 
         if (currentSpread === 1) {
           badge.textContent = 'Portada interior • Hoja 1 Frente';
@@ -2928,15 +2974,15 @@
             </div>
             ${renderBinderSideCard(1, 'Frente')}
           `;
-        } else if (currentSpread === TOTAL_SHEETS + 1) {
-          badge.textContent = 'Contraportada • Hoja 57 Reverso';
+        } else if (currentSpread === binderSheets() + 1) {
+          badge.textContent = `Contraportada • Hoja ${binderSheets()} Reverso`;
           container.innerHTML = `
-            ${renderBinderSideCard(TOTAL_SHEETS, 'Reverso')}
+            ${renderBinderSideCard(binderSheets(), 'Reverso')}
             <div class="hidden lg:flex rounded-2xl border border-slate-800 bg-slate-950/60 items-center justify-center p-8 text-center">
               <div>
                 <p class="text-3xl mb-2">🏁</p>
                 <p class="text-sm font-bold text-slate-300">Tapa Derecha de la Carpeta</p>
-                <p class="text-xs text-slate-500 mt-1">Fin de los 1,025 Pokémon + 1 espacio libre.</p>
+                <p class="text-xs text-slate-500 mt-1">${binderEndText()}</p>
               </div>
             </div>
           `;
@@ -2952,7 +2998,7 @@
 
       container.querySelectorAll('.binder-pocket-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          toggleOwned(parseInt(btn.dataset.id, 10), false, 'Carpeta Física');
+          binderPocketClick(parseInt(btn.dataset.id, 10));
         });
       });
     }
@@ -3276,6 +3322,7 @@
       if (tabName === 'pokedex') renderPokedex();
       if (tabName === 'history') renderHistory();
       if (tabName === 'stats') renderStats();
+      if (tabName === 'sets') renderSets();
     }
 
     function bindEvents() {
@@ -3302,6 +3349,9 @@
             console.error('Error sincronizando pestañas:', err);
           }
         }
+        if (e.key === SETS_STORAGE_KEY && e.newValue) {
+          try { setsList = sanitizeSets(JSON.parse(e.newValue)); if (activeTab === 'sets') renderSets(); } catch (err) {}
+        }
         if (e.key === HISTORY_STORAGE_KEY && e.newValue) {
           try {
             historyLog = sanitizeHistoryArray(JSON.parse(e.newValue));
@@ -3318,6 +3368,7 @@
       });
 
       document.getElementById('retry-load-btn').addEventListener('click', loadPokemonData);
+      bindSetsEvents();
 
       // Historial
       document.querySelectorAll('.hfilter-btn').forEach(btn => {
@@ -3543,10 +3594,10 @@
       });
 
       document.getElementById('binder-next-btn').addEventListener('click', () => {
-        if (binderMode === 'sheet' && currentSheet < TOTAL_SHEETS) {
+        if (binderMode === 'sheet' && currentSheet < binderSheets()) {
           currentSheet++;
           document.getElementById('binder-sheet-select').value = String(currentSheet);
-        } else if (binderMode === 'spread' && currentSpread < TOTAL_SHEETS + 1) {
+        } else if (binderMode === 'spread' && currentSpread < binderSheets() + 1) {
           currentSpread++;
           document.getElementById('binder-sheet-select').value = String(currentSpread);
         }
@@ -3628,6 +3679,7 @@
         const payload = {
           version: 2,
           exportedAt: new Date().toISOString(),
+          sets: setsList,
           owned: Array.from(ownedSet).sort((a, b) => a - b),
           notes: notesMap,
           history: historyLog
@@ -3647,6 +3699,10 @@
             const { cleanOwned, cleanNotes } = sanitizeCollectionData(parsed);
             ownedSet = cleanOwned;
             notesMap = cleanNotes;
+            if (Array.isArray(parsed.sets)) {
+              setsList = sanitizeSets(parsed.sets);
+              saveSetsLocal();
+            }
             if (Array.isArray(parsed.history)) {
               historyLog = sanitizeHistoryArray(parsed.history);
               saveHistoryToLocalStorage();
@@ -3664,9 +3720,280 @@
     }
 
     // =========================================================================
+    // 16b. SETS DE CARTAS (se marcan desde la Carpeta Física)
+    // =========================================================================
+    const SETS_STORAGE_KEY = 'poketracker_1025_sets_v1';
+    let setsList = [];
+    let binderSource = 'pokedex';   // 'pokedex' o el id de un set
+    const sEl = (id) => document.getElementById(id);
+    const newUid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+    function sanitizeSets(raw) {
+      if (!Array.isArray(raw)) return [];
+      const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+      return raw
+        .filter(x => x && typeof x === 'object' && str(x.name, 80))
+        .map(x => {
+          let nums = [];
+          if (Array.isArray(x.owned)) nums = x.owned;
+          else if (Array.isArray(x.cards)) {   // migración de la versión anterior
+            nums = x.cards.map(c => { const m = String((c && c.number) || '').match(/^(\d+)/); return m ? parseInt(m[1], 10) : 0; });
+          }
+          nums = nums.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 9999);
+          const t = parseInt(x.total, 10);
+          const total = Math.max(Number.isInteger(t) && t > 0 ? Math.min(t, 9999) : 0, ...nums, 0);
+          return {
+            id: str(x.id, 40) || newUid(),
+            name: str(x.name, 80),
+            code: str(x.code, 20),
+            year: String(x.year ?? '').trim().slice(0, 4),
+            total,
+            owned: Array.from(new Set(nums)).sort((a, b) => a - b)
+          };
+        });
+    }
+
+    function loadSetsFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(SETS_STORAGE_KEY);
+        if (raw) setsList = sanitizeSets(JSON.parse(raw));
+      } catch (err) { console.error('Error leyendo sets:', err); }
+    }
+
+    function saveSetsLocal() {
+      try { localStorage.setItem(SETS_STORAGE_KEY, JSON.stringify(setsList)); return true; }
+      catch (err) {
+        showToast('No se pudieron guardar los sets en el navegador. Usa "Exportar JSON".', 'error');
+        return false;
+      }
+    }
+
+    function persistSets() { saveSetsLocal(); scheduleSaveToCloud(); }
+    function getSetById(id) { return setsList.find(x => x.id === id) || null; }
+    function getBinderSet() {
+      if (binderSource === 'pokedex') return null;
+      const found = getSetById(binderSource);
+      if (!found) binderSource = 'pokedex';
+      return found;
+    }
+
+    // ---- Carpeta Física: la colección activa es la Pokédex o un set ----
+    function binderSheets() { const b = getBinderSet(); return b ? Math.max(1, Math.ceil(b.total / 18)) : TOTAL_SHEETS; }
+    function binderTotal() { const b = getBinderSet(); return b ? b.total : TOTAL_POKEMON; }
+    function binderHas(id) { const b = getBinderSet(); return b ? b.owned.includes(id) : ownedSet.has(id); }
+    function binderEndText() {
+      const b = getBinderSet();
+      return b ? `Fin del set: ${b.total} cartas.` : 'Fin de los 1,025 Pokémon + 1 espacio libre.';
+    }
+
+    function toggleSetCard(setObj, n) {
+      const i = setObj.owned.indexOf(n);
+      if (i >= 0) {
+        setObj.owned.splice(i, 1);
+        showToast(`Quitada: ${setObj.name} #${n}`, 'info');
+      } else {
+        setObj.owned.push(n);
+        setObj.owned.sort((a, b) => a - b);
+        showToast(`¡Agregada! ${setObj.name} #${n}`, 'success');
+      }
+      persistSets();
+      refreshAllViews();
+    }
+
+    function binderPocketClick(id) {
+      const b = getBinderSet();
+      if (b) toggleSetCard(b, id);
+      else toggleOwned(id, false, 'Carpeta Física');
+    }
+
+    function syncBinderSource() {
+      const b = getBinderSet();
+      const sel = sEl('binder-source-select');
+      sel.innerHTML = `<option value="pokedex">📖 Pokédex Nacional (${ownedSet.size} / ${TOTAL_POKEMON})</option>` +
+        setsList.map(x => `<option value="${escapeHtml(x.id)}">🗂️ ${escapeHtml(x.name)} (${x.owned.length} / ${x.total})</option>`).join('');
+      sel.value = b ? b.id : 'pokedex';
+      sEl('binder-gen-jumps').parentElement.classList.toggle('hidden', !!b);
+      currentSheet = Math.max(1, Math.min(currentSheet, binderSheets()));
+      currentSpread = Math.max(1, Math.min(currentSpread, binderSheets() + 1));
+      const bs = sEl('binder-sheet-select');
+      const sig = `${binderSource}:${binderTotal()}:${binderMode}`;
+      if (bs.dataset.sig !== sig) { updateBinderSelectOptions(); bs.dataset.sig = sig; }
+    }
+
+    function setBinderSource(val) {
+      binderSource = (val === 'pokedex' || getSetById(val)) ? val : 'pokedex';
+      currentSheet = 1;
+      currentSpread = 1;
+      renderBinder();
+      saveUIState();
+    }
+
+    function renderSetBinderSide(sheetNum, sideName) {
+      const b = getBinderSet();
+      if (!b) return '';
+      const isFront = sideName === 'Frente';
+      const startN = (sheetNum - 1) * 18 + (isFront ? 1 : 10);
+      if (startN > b.total) return '';
+      let owned = 0, total = 0, html = '';
+      for (let i = 0; i < 9; i++) {
+        const n = startN + i;
+        if (n > b.total) {
+          html += `<div class="min-h-[118px] sm:min-h-[135px] rounded-xl border border-dashed border-slate-800/60"></div>`;
+          continue;
+        }
+        total++;
+        const has = b.owned.includes(n);
+        if (has) owned++;
+        html += `
+          <button class="binder-pocket-btn relative rounded-xl p-2 flex flex-col items-center justify-between text-center min-h-[118px] sm:min-h-[135px] transition-all cursor-pointer select-none ${has ? 'pocket-owned' : 'pocket-missing hover:border-slate-500'}" data-id="${n}" title="Hoja ${sheetNum} • ${sideName} • Espacio ${i + 1}">
+            <div class="w-full flex items-center justify-between text-[10px] font-bold">
+              <span class="px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-400">${i + 1}</span>
+              <span class="${has ? 'text-emerald-400' : 'text-slate-500'}">#${n}</span>
+            </div>
+            <span class="text-3xl font-black ${has ? 'text-white' : 'text-slate-500'}">${n}</span>
+            <span class="text-[11px] font-bold ${has ? 'text-emerald-300' : 'text-rose-400'}">${has ? 'Tengo' : 'Falta'}</span>
+            ${has ? `<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✓</span>` : ''}
+          </button>`;
+      }
+      const pageNum = (sheetNum - 1) * 2 + (isFront ? 1 : 2);
+      return `
+        <div class="binder-page rounded-2xl p-3.5 sm:p-4 border border-slate-800/90">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">Hoja ${sheetNum} — <span class="${isFront ? 'text-red-400' : 'text-sky-400'}">${sideName}</span></h3>
+              <p class="text-[11px] text-slate-400">${escapeHtml(b.name)} • Página ${pageNum} de ${binderSheets() * 2}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-bold ${owned === total ? 'text-emerald-400' : 'text-slate-300'}">${owned} / ${total}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-2.5">${html}</div>
+        </div>`;
+    }
+
+    // ---- Pestaña Sets: crear sets y ver cuántas cartas llevas ----
+    function renderSets() {
+      const grid = sEl('sets-grid');
+      const cards = setsList.reduce((t, x) => t + x.owned.length, 0);
+      sEl('sets-summary').textContent = setsList.length
+        ? `${setsList.length} set${setsList.length === 1 ? '' : 's'} • ${cards} carta${cards === 1 ? '' : 's'} en total`
+        : 'Crea tus sets y márcalos cuadro por cuadro desde Carpeta Física.';
+      if (setsList.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center space-y-2">
+            <p class="text-3xl">🗂️</p>
+            <p class="text-sm font-bold text-slate-200">Aún no tienes sets</p>
+            <p class="text-xs text-slate-400">Toca <strong>Nuevo set</strong> e ingresa su nombre y el total de cartas.</p>
+          </div>`;
+        return;
+      }
+      grid.innerHTML = setsList.map(x => {
+        const n = x.owned.length;
+        const pct = x.total ? Math.min(100, (n / x.total) * 100) : 0;
+        const meta = [x.code, x.year].filter(Boolean).join(' • ');
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3" data-id="${escapeHtml(x.id)}">
+            <div class="min-w-0">
+              <p class="text-base font-extrabold text-white truncate">${escapeHtml(x.name)}</p>
+              <p class="text-[11px] text-slate-400">${meta ? escapeHtml(meta) : 'Sin código ni año'}</p>
+            </div>
+            ${x.total ? `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold text-slate-300">${n} / ${x.total} cartas</span>
+                  <span class="font-bold ${n === x.total ? 'text-emerald-400' : 'text-amber-400'}">${pct.toFixed(1)}%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-red-500 to-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500">${n === x.total ? '🎉 ¡Set completo!' : `Faltan ${x.total - n}`}</p>
+              </div>` : `<p class="text-xs text-amber-400">Define el total de cartas (✏️ Editar) para armar la carpeta.</p>`}
+            <div class="flex gap-2">
+              <button data-action="open" class="flex-1 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">📖 Abrir en carpeta</button>
+              <button data-action="edit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition" title="Editar">✏️</button>
+              <button data-action="delete" class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 text-xs font-semibold transition" title="Eliminar">🗑️</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function showSetForm(setObj) {
+      sEl('set-form').classList.remove('hidden');
+      sEl('set-form-id').value = setObj ? setObj.id : '';
+      sEl('set-form-title').textContent = setObj ? 'Editar set' : 'Nuevo set';
+      sEl('set-form-name').value = setObj ? setObj.name : '';
+      sEl('set-form-code').value = setObj ? setObj.code : '';
+      sEl('set-form-year').value = setObj ? setObj.year : '';
+      sEl('set-form-total').value = setObj && setObj.total ? setObj.total : '';
+      sEl('set-form-name').focus();
+      sEl('set-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideSetForm() { sEl('set-form').classList.add('hidden'); }
+
+    function saveSetForm() {
+      const name = sEl('set-form-name').value.trim();
+      const total = parseInt(sEl('set-form-total').value, 10);
+      if (!name) { showToast('Escribe el nombre del set', 'error'); return; }
+      if (!Number.isInteger(total) || total < 1) { showToast('Indica cuántas cartas tiene el set', 'error'); return; }
+      const data = {
+        name: name.slice(0, 80),
+        code: sEl('set-form-code').value.trim().slice(0, 20),
+        year: sEl('set-form-year').value.trim().slice(0, 4),
+        total: Math.min(total, 9999)
+      };
+      const existing = getSetById(sEl('set-form-id').value);
+      if (existing) {
+        const dropped = existing.owned.filter(n => n > data.total).length;
+        if (dropped > 0 && !window.confirm(`Al bajar el total a ${data.total} se quitarán ${dropped} carta(s) marcadas con número mayor. ¿Continuar?`)) return;
+        Object.assign(existing, data);
+        existing.owned = existing.owned.filter(n => n <= data.total);
+        showToast('Set actualizado', 'success');
+      } else {
+        setsList.push({ id: newUid(), ...data, owned: [] });
+        showToast(`Set creado: ${data.name}`, 'success');
+      }
+      persistSets();
+      hideSetForm();
+      refreshAllViews();
+    }
+
+    function bindSetsEvents() {
+      sEl('set-new-btn').addEventListener('click', () => showSetForm(null));
+      sEl('set-form-cancel').addEventListener('click', hideSetForm);
+      sEl('set-form-save').addEventListener('click', saveSetForm);
+      ['set-form-name', 'set-form-code', 'set-form-year', 'set-form-total'].forEach(id =>
+        sEl(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') saveSetForm(); }));
+
+      sEl('sets-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        const card = e.target.closest('[data-id]');
+        if (!btn || !card) return;
+        const setObj = getSetById(card.dataset.id);
+        if (!setObj) return;
+        if (btn.dataset.action === 'open') {
+          binderSource = setObj.id;
+          currentSheet = 1;
+          currentSpread = 1;
+          switchTab('binder');
+        } else if (btn.dataset.action === 'edit') {
+          showSetForm(setObj);
+        } else if (btn.dataset.action === 'delete') {
+          if (!window.confirm(`¿Eliminar el set "${setObj.name}" y sus ${setObj.owned.length} cartas marcadas? (Tu Pokédex NO se modifica).`)) return;
+          setsList = setsList.filter(x => x.id !== setObj.id);
+          if (binderSource === setObj.id) { binderSource = 'pokedex'; currentSheet = 1; currentSpread = 1; }
+          persistSets();
+          refreshAllViews();
+          showToast('Set eliminado', 'info');
+        }
+      });
+
+      sEl('binder-source-select').addEventListener('change', (e) => setBinderSource(e.target.value));
+    }
+
+        // =========================================================================
     // 17. ARRANQUE
     // =========================================================================
     initTheme();
+    loadSetsFromLocalStorage();
     loadFromLocalStorage();
     bindEvents();
     initPWA();
